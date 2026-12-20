@@ -88,6 +88,8 @@ PawPath is a full-stack pet adoption and shelter operations platform built with 
 ├── backend/
 │   ├── src/
 │   │   ├── app.ts                    # Express API factory, CORS, rate limiting, routes
+│   │   ├── auth.ts                   # Firebase ID token verification (JWKS) & auth middleware
+│   │   ├── auth.test.ts              # Unit & HTTP tests for auth verification middleware
 │   │   └── index.ts                  # Standalone server entrypoint (Render / port 3001)
 │   ├── .env.example                  # Backend environment template
 │   ├── package.json
@@ -128,7 +130,7 @@ All endpoints live in [backend/src/app.ts](./backend/src/app.ts). Production COR
 | Method & Path | Rate Limit | Description |
 | :--- | :---: | :--- |
 | `GET /api/health` | — | Returns API health, email/maps/storage configuration state, auth note, and freshness thresholds (`staleAfterDays`, `archiveAfterDays`). |
-| `POST /api/alerts/send` | 10 / min / IP | Dispatches opt-in email alerts through Resend or SendGrid using server-side credentials. Honors user alert preference flags. |
+| `POST /api/alerts/send` | 10 / min / IP | Requires verified Firebase ID token (`Authorization: Bearer <token>`). Dispatches opt-in email alerts through Resend or SendGrid using server-side credentials. For `test_alert`, `toEmail` must match the token's verified `email` claim. |
 | `POST /api/uploads/photo` | 20 / min / IP | **Dev-only** photo upload to `./uploads/` (validates MIME magic bytes & ≤2 MB size; returns `503` when `NODE_ENV=production`). |
 | `GET /api/uploads/:filename` | — | **Dev-only** static serving of uploaded development photos (disabled in production). |
 | `POST /api/csv/validate` | 30 / min / IP | Previews and validates up to 100 CSV rows against shelter listing schemas and flags likely duplicates without modifying records. |
@@ -212,6 +214,7 @@ Defined in [firebase-blueprint.json](./firebase-blueprint.json) and protected by
 | `EMAIL_PROVIDER` | Optional: `resend` or `sendgrid` |
 | `EMAIL_API_KEY` | Optional server-only API key (never expose to browser code) |
 | `EMAIL_FROM_ADDRESS` | Optional verified sender address required for outbound emails |
+| `FIREBASE_PROJECT_ID` | Firebase project ID used to verify ID tokens on `POST /api/alerts/send` against Google's public JWKS |
 | `STORAGE_PROVIDER` | Optional: `firebase` (or `cloud`) reported by `/api/health` |
 | `STORAGE_BUCKET` | Optional Firebase/cloud storage bucket name |
 | `STALE_LISTING_DAYS` | `14` — days before listings surface `needs confirmation` |
@@ -243,4 +246,4 @@ Defined in [firebase-blueprint.json](./firebase-blueprint.json) and protected by
 - **Admin roles:** Only the configured bootstrap admin email (`ADMIN_BOOTSTRAP_EMAIL` in [frontend/src/firebase.ts](./frontend/src/firebase.ts)) with `email_verified == true` receives initial admin access; add additional admins directly as `/admins/{uid}` documents in Firebase Console.
 - **Persistent storage:** Enable Firebase Storage, deploy `storage.rules`, set `STORAGE_PROVIDER=firebase` on Render and `VITE_ENABLE_FIREBASE_STORAGE=true` on Vercel. For shared multi-staff deletions in production, assign `shelterId`/`admin` custom claims via a trusted backend/Cloud Function or enable cross-service `firestore.get()` rules.
 
-> **Security Note:** Configure live `EMAIL_API_KEY` credentials only after protecting `POST /api/alerts/send` with authentication middleware; the route currently validates payload shape and rate limits per IP, but does not verify a Firebase ID token. See [security_spec.md](./security_spec.md) for the full threat model and attack-payload test matrix.
+> **Security Note:** `POST /api/alerts/send` verifies Firebase ID tokens against Google's public JWKS certificates using `FIREBASE_PROJECT_ID` (no `firebase-admin` service-account JSON required), enforces `email_verified == true`, and restricts `test_alert` delivery to the authenticated user's verified email address. Set `FIREBASE_PROJECT_ID` before enabling live `EMAIL_API_KEY` credentials, and back non-`test_alert` recipient/preference checks with server-side Firestore lookups before automating outbound notifications. See [security_spec.md](./security_spec.md) for the full threat model and attack-payload test matrix.
