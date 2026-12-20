@@ -4,6 +4,7 @@ import {
   Check,
   GitCompare,
   Heart,
+  Link2,
   List,
   MapPin,
   Search,
@@ -12,6 +13,22 @@ import {
 import type { FreshnessConfig, IntegrationStatus, PetListing, Shelter } from '../types';
 import { isPublicSafeShelterAddress } from '../utils/emailAlerts';
 import { evaluateListingReliability, daysSince } from '../utils/freshness';
+import {
+  buildDirectoryUrl,
+  DEFAULT_DIRECTORY_STATE,
+  isValidSpeciesFilter,
+  parseDirectoryState,
+  sanitizePostalPrefix,
+  SORT_OPTIONS,
+  sortPets,
+  type DirectoryAgeFilter,
+  type DirectoryFilterState,
+  type DirectorySexFilter,
+  type DirectorySizeFilter,
+  type DirectorySortOption,
+  type DirectorySpeciesFilter,
+  type DirectoryViewMode,
+} from '../utils/directoryQuery';
 import { FreshnessLabel, PetPhotoFrame, VerificationLabel } from './SharedUi';
 
 interface DirectoryViewProps {
@@ -64,26 +81,88 @@ export function DirectoryView({
   isSignedIn,
   onPromptSignIn,
 }: DirectoryViewProps) {
-  const [query, setQuery] = useState(initialQuery);
-  const [species, setSpecies] = useState(initialSpecies);
-  const [ageGroup, setAgeGroup] = useState('all');
-  const [size, setSize] = useState('all');
-  const [sex, setSex] = useState('all');
-  const [postalPrefix, setPostalPrefix] = useState('');
-  const [goodChildren, setGoodChildren] = useState(false);
-  const [goodDogs, setGoodDogs] = useState(false);
-  const [goodCats, setGoodCats] = useState(false);
-  const [specialCareOnly, setSpecialCareOnly] = useState(false);
-  const [experiencedOnly, setExperiencedOnly] = useState(false);
-  const [recentlyUpdatedOnly, setRecentlyUpdatedOnly] = useState(false);
-  const [includeArchived, setIncludeArchived] = useState(false);
-  const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
+  const getInitialDirectoryState = (): DirectoryFilterState => {
+    const fallbackSpecies: DirectorySpeciesFilter = isValidSpeciesFilter(initialSpecies)
+      ? initialSpecies
+      : DEFAULT_DIRECTORY_STATE.species;
+
+    if (typeof window === 'undefined') {
+      return {
+        ...DEFAULT_DIRECTORY_STATE,
+        q: initialQuery,
+        species: fallbackSpecies,
+      };
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const parsed = parseDirectoryState(window.location.search);
+    return {
+      ...parsed,
+      q: params.has('q') ? parsed.q : initialQuery,
+      species: params.has('species') ? parsed.species : fallbackSpecies,
+    };
+  };
+
+  const [initialState] = useState<DirectoryFilterState>(getInitialDirectoryState);
+  const [query, setQuery] = useState(initialState.q);
+  const [species, setSpecies] = useState<DirectorySpeciesFilter>(initialState.species);
+  const [ageGroup, setAgeGroup] = useState<DirectoryAgeFilter>(initialState.age);
+  const [size, setSize] = useState<DirectorySizeFilter>(initialState.size);
+  const [sex, setSex] = useState<DirectorySexFilter>(initialState.sex);
+  const [postalPrefix, setPostalPrefix] = useState(initialState.zip);
+  const [goodChildren, setGoodChildren] = useState(initialState.children);
+  const [goodDogs, setGoodDogs] = useState(initialState.dogs);
+  const [goodCats, setGoodCats] = useState(initialState.cats);
+  const [specialCareOnly, setSpecialCareOnly] = useState(initialState.specialCare);
+  const [experiencedOnly, setExperiencedOnly] = useState(initialState.experienced);
+  const [recentlyUpdatedOnly, setRecentlyUpdatedOnly] = useState(initialState.recent);
+  const [includeArchived, setIncludeArchived] = useState(initialState.archived);
+  const [sort, setSort] = useState<DirectorySortOption>(initialState.sort);
+  const [viewMode, setViewMode] = useState<DirectoryViewMode>(initialState.view);
   const [showFiltersMobile, setShowFiltersMobile] = useState(false);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(initialState.page);
   const [savingSearch, setSavingSearch] = useState(false);
   const [savedFeedback, setSavedFeedback] = useState<string | null>(null);
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'error'>('idle');
+  const copyTimerRef = useRef<number | null>(null);
 
   const shelterById = useMemo(() => new Map(shelters.map((s) => [s.id, s])), [shelters]);
+
+  const applyDirectoryState = (next: DirectoryFilterState) => {
+    setQuery(next.q);
+    setSpecies(next.species);
+    setAgeGroup(next.age);
+    setSize(next.size);
+    setSex(next.sex);
+    setPostalPrefix(next.zip);
+    setGoodChildren(next.children);
+    setGoodDogs(next.dogs);
+    setGoodCats(next.cats);
+    setSpecialCareOnly(next.specialCare);
+    setExperiencedOnly(next.experienced);
+    setRecentlyUpdatedOnly(next.recent);
+    setIncludeArchived(next.archived);
+    setSort(next.sort);
+    setViewMode(next.view);
+    setPage(next.page);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handlePopState = () => {
+      applyDirectoryState(parseDirectoryState(window.location.search));
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -131,25 +210,107 @@ export function DirectoryView({
     freshnessConfig,
   ]);
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const sorted = useMemo(() => sortPets(filtered, sort), [filtered, sort]);
+
+  const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
-  const pageItems = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const pageItems = sorted.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
+  const directoryState: DirectoryFilterState = useMemo(
+    () => ({
+      q: query,
+      species,
+      age: ageGroup,
+      size,
+      sex,
+      zip: postalPrefix,
+      children: goodChildren,
+      dogs: goodDogs,
+      cats: goodCats,
+      specialCare: specialCareOnly,
+      experienced: experiencedOnly,
+      recent: recentlyUpdatedOnly,
+      archived: includeArchived,
+      sort,
+      view: viewMode,
+      page: loading ? page : safePage,
+    }),
+    [
+      query,
+      species,
+      ageGroup,
+      size,
+      sex,
+      postalPrefix,
+      goodChildren,
+      goodDogs,
+      goodCats,
+      specialCareOnly,
+      experiencedOnly,
+      recentlyUpdatedOnly,
+      includeArchived,
+      sort,
+      viewMode,
+      loading,
+      page,
+      safePage,
+    ]
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const nextUrl = buildDirectoryUrl(window.location, directoryState);
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (nextUrl !== currentUrl) {
+      window.history.replaceState(null, '', nextUrl);
+    }
+  }, [directoryState]);
 
   const resetFilters = () => {
-    setQuery('');
-    setSpecies('all');
-    setAgeGroup('all');
-    setSize('all');
-    setSex('all');
-    setPostalPrefix('');
-    setGoodChildren(false);
-    setGoodDogs(false);
-    setGoodCats(false);
-    setSpecialCareOnly(false);
-    setExperiencedOnly(false);
-    setRecentlyUpdatedOnly(false);
-    setIncludeArchived(false);
-    setPage(1);
+    applyDirectoryState({ ...DEFAULT_DIRECTORY_STATE });
+  };
+
+  const handleCopyLink = async () => {
+    if (typeof window === 'undefined') return;
+    const shareUrl = `${window.location.origin}${buildDirectoryUrl(window.location, directoryState)}`;
+    let copied = false;
+
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        copied = true;
+      } catch {
+        copied = false;
+      }
+    }
+
+    if (!copied && typeof document !== 'undefined') {
+      const textarea = document.createElement('textarea');
+      try {
+        textarea.value = shareUrl;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.left = '-9999px';
+        document.body.appendChild(textarea);
+        textarea.select();
+        copied = document.execCommand('copy');
+      } catch {
+        copied = false;
+      } finally {
+        if (textarea.parentNode) {
+          textarea.parentNode.removeChild(textarea);
+        }
+      }
+    }
+
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    setCopyState(copied ? 'copied' : 'error');
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopyState('idle');
+      copyTimerRef.current = null;
+    }, 3000);
   };
 
   const handleSaveCurrentSearch = async () => {
@@ -192,7 +353,7 @@ export function DirectoryView({
         <select
           id="dir-species"
           value={species}
-          onChange={(e) => { setSpecies(e.target.value); setPage(1); }}
+          onChange={(e) => { setSpecies(e.target.value as DirectorySpeciesFilter); setPage(1); }}
           className="mt-1.5 h-10 w-full rounded-lg border border-[#E5E0D7] bg-white px-3 text-sm"
         >
           <option value="all">All species</option>
@@ -212,7 +373,7 @@ export function DirectoryView({
           <select
             id="dir-age"
             value={ageGroup}
-            onChange={(e) => { setAgeGroup(e.target.value); setPage(1); }}
+            onChange={(e) => { setAgeGroup(e.target.value as DirectoryAgeFilter); setPage(1); }}
             className="mt-1.5 h-10 w-full rounded-lg border border-[#E5E0D7] bg-white px-2.5 text-sm"
           >
             <option value="all">Any</option>
@@ -230,7 +391,7 @@ export function DirectoryView({
           <select
             id="dir-size"
             value={size}
-            onChange={(e) => { setSize(e.target.value); setPage(1); }}
+            onChange={(e) => { setSize(e.target.value as DirectorySizeFilter); setPage(1); }}
             className="mt-1.5 h-10 w-full rounded-lg border border-[#E5E0D7] bg-white px-2.5 text-sm"
           >
             <option value="all">Any</option>
@@ -250,7 +411,7 @@ export function DirectoryView({
           <select
             id="dir-sex"
             value={sex}
-            onChange={(e) => { setSex(e.target.value); setPage(1); }}
+            onChange={(e) => { setSex(e.target.value as DirectorySexFilter); setPage(1); }}
             className="mt-1.5 h-10 w-full rounded-lg border border-[#E5E0D7] bg-white px-2.5 text-sm"
           >
             <option value="all">Any</option>
@@ -269,7 +430,7 @@ export function DirectoryView({
             type="text"
             inputMode="numeric"
             value={postalPrefix}
-            onChange={(e) => { setPostalPrefix(e.target.value.replace(/[^0-9a-zA-Z]/g, '').slice(0, 10)); setPage(1); }}
+            onChange={(e) => { setPostalPrefix(sanitizePostalPrefix(e.target.value)); setPage(1); }}
             placeholder="e.g. 972"
             className="mt-1.5 h-10 w-full rounded-lg border border-[#E5E0D7] bg-white px-3 text-sm tabular-nums"
           />
@@ -346,7 +507,7 @@ export function DirectoryView({
             Adoption directory
           </h1>
           <p className="mt-1.5 text-sm text-[#586059]">
-            <span className="tabular-nums">{filtered.length}</span> {filtered.length === 1 ? 'listing' : 'listings'} shown · Archived listings older than{' '}
+            <span className="tabular-nums">{sorted.length}</span> {sorted.length === 1 ? 'listing' : 'listings'} shown · Archived listings older than{' '}
             <span className="tabular-nums">{freshnessConfig.archiveAfterDays}</span> days are hidden by default.
           </p>
         </div>
@@ -392,6 +553,36 @@ export function DirectoryView({
 
           <button
             type="button"
+            onClick={handleCopyLink}
+            aria-live="polite"
+            className={`inline-flex h-10 items-center gap-1.5 rounded-lg border px-3.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+              copyState === 'copied'
+                ? 'border-[#1E4D3B] bg-[#EBF2EE] text-[#1E4D3B]'
+                : copyState === 'error'
+                  ? 'border-[#8A3E24] bg-[#F9EFEA] text-[#8A3E24]'
+                  : 'border-[#E5E0D7] bg-white text-[#1F2421] hover:border-[#1E4D3B] hover:text-[#1E4D3B]'
+            }`}
+          >
+            {copyState === 'copied' ? (
+              <>
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                Link copied
+              </>
+            ) : copyState === 'error' ? (
+              <>
+                <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Copy failed
+              </>
+            ) : (
+              <>
+                <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Copy link
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
             onClick={() => setShowFiltersMobile((p) => !p)}
             className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#E5E0D7] bg-white px-3.5 text-sm font-medium text-[#1F2421] lg:hidden"
           >
@@ -401,21 +592,50 @@ export function DirectoryView({
         </div>
       </div>
 
-      {/* Search bar */}
-      <div className="mt-6">
-        <label htmlFor="directory-search" className="sr-only">
-          Search by name, breed, city, postal code, or shelter
-        </label>
-        <div className="relative max-w-xl">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#586059]" aria-hidden="true" />
-          <input
-            id="directory-search"
-            type="text"
-            value={query}
-            onChange={(e) => { setQuery(e.target.value); setPage(1); }}
-            placeholder="Search by name, breed, city, postal code, or shelter…"
-            className="h-11 w-full rounded-lg border border-[#E5E0D7] bg-white pl-10 pr-4 text-sm text-[#1F2421] placeholder:text-[#6E766F]"
-          />
+      {copyState === 'error' && (
+        <p className="mt-3 text-xs text-[#8A3E24]" role="status">
+          Could not copy link automatically. Copy the URL directly from your browser address bar.
+        </p>
+      )}
+
+      {/* Search and sort bar */}
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex-1 max-w-xl">
+          <label htmlFor="directory-search" className="sr-only">
+            Search by name, breed, city, postal code, or shelter
+          </label>
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#586059]" aria-hidden="true" />
+            <input
+              id="directory-search"
+              type="text"
+              value={query}
+              onChange={(e) => { setQuery(e.target.value); setPage(1); }}
+              placeholder="Search by name, breed, city, postal code, or shelter…"
+              className="h-11 w-full rounded-lg border border-[#E5E0D7] bg-white pl-10 pr-4 text-sm text-[#1F2421] placeholder:text-[#6E766F]"
+            />
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2.5 sm:shrink-0">
+          <label htmlFor="directory-sort" className="text-xs font-medium text-[#586059] whitespace-nowrap">
+            Sort by
+          </label>
+          <select
+            id="directory-sort"
+            value={sort}
+            onChange={(e) => {
+              setSort(e.target.value as DirectorySortOption);
+              setPage(1);
+            }}
+            className="h-11 rounded-lg border border-[#E5E0D7] bg-white px-3 pr-8 text-sm text-[#1F2421]"
+          >
+            {SORT_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
@@ -431,7 +651,7 @@ export function DirectoryView({
           {viewMode === 'map' && (
             <DirectoryMapPanel
               shelters={shelters}
-              pets={filtered}
+              pets={sorted}
               mapsConfigured={integrationStatus.mapsConfigured || Boolean(import.meta.env.VITE_MAPS_API_KEY)}
               onReturnToList={() => setViewMode('list')}
               onFilterPostal={(zip) => {
@@ -467,7 +687,7 @@ export function DirectoryView({
                 Retry
               </button>
             </div>
-          ) : filtered.length === 0 ? (
+          ) : sorted.length === 0 ? (
             <div className="rounded-xl border border-[#E5E0D7] bg-white p-10 text-center">
               <h2 className="font-display text-xl font-semibold text-[#1F2421]">No pets match those filters</h2>
               <p className="mt-2 text-sm text-[#586059]">

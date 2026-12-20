@@ -54,6 +54,13 @@ import type {
   UserProfile,
 } from './types';
 import { SAMPLE_GUIDES, SAMPLE_PETS, SAMPLE_SHELTERS } from './data/sampleData';
+import {
+  buildDirectoryUrl,
+  DEFAULT_DIRECTORY_STATE,
+  hasDirectoryQueryParams,
+  mergeDirectorySearch,
+  parseDirectoryState,
+} from './utils/directoryQuery';
 import { DEFAULT_FRESHNESS_CONFIG } from './utils/freshness';
 import { hasActiveDuplicateInquiry } from './utils/security';
 import {
@@ -105,10 +112,16 @@ function makeSafeId(prefix: string): string {
   return `${prefix}-${rand}`;
 }
 
+function getInitialRoute(): AppRoute {
+  if (typeof window === 'undefined') return 'home';
+  if (window.location.hash === '#directory' || hasDirectoryQueryParams(window.location.search)) {
+    return 'directory';
+  }
+  return 'home';
+}
+
 export default function App() {
-  const [route, setRoute] = useState<AppRoute>('home');
-  const [directorySeedQuery, setDirectorySeedQuery] = useState('');
-  const [directorySeedSpecies, setDirectorySeedSpecies] = useState('all');
+  const [route, setRoute] = useState<AppRoute>(getInitialRoute);
   const [selectedPetId, setSelectedPetId] = useState<string | null>(null);
   const [selectedShelterId, setSelectedShelterId] = useState<string | null>(null);
   const [selectedGuideId, setSelectedGuideId] = useState<string | null>(null);
@@ -166,6 +179,22 @@ export default function App() {
   }, []);
 
   const navigate = useCallback((next: AppRoute) => {
+    if (typeof window !== 'undefined') {
+      const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+      if (next === 'directory') {
+        const nextUrl = `${window.location.pathname}${window.location.search}#directory`;
+        if (nextUrl !== currentUrl) {
+          window.history.replaceState(null, '', nextUrl);
+        }
+      } else if (next !== 'pet') {
+        const clearedSearch = mergeDirectorySearch(window.location.search, DEFAULT_DIRECTORY_STATE);
+        const nextHash = window.location.hash === '#directory' ? '' : window.location.hash;
+        const nextUrl = `${window.location.pathname}${clearedSearch}${nextHash}`;
+        if (nextUrl !== currentUrl) {
+          window.history.replaceState(null, '', nextUrl);
+        }
+      }
+    }
     setRoute(next);
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
@@ -821,8 +850,17 @@ export default function App() {
                 navigate('pet');
               }}
               onSearchDirectory={(q, sp) => {
-                setDirectorySeedQuery(q);
-                setDirectorySeedSpecies(sp);
+                if (typeof window !== 'undefined') {
+                  const seedParams = new URLSearchParams();
+                  if (q.trim()) seedParams.set('q', q.trim());
+                  if (sp && sp !== 'all') seedParams.set('species', sp);
+                  const nextState = parseDirectoryState(seedParams.toString());
+                  const nextUrl = buildDirectoryUrl(
+                    { pathname: window.location.pathname, search: window.location.search, hash: '#directory' },
+                    nextState
+                  );
+                  window.history.replaceState(null, '', nextUrl);
+                }
                 navigate('directory');
               }}
               onNavigate={navigate}
@@ -843,8 +881,6 @@ export default function App() {
               shelters={shelters}
               freshnessConfig={freshnessConfig}
               integrationStatus={integrationStatus}
-              initialQuery={directorySeedQuery}
-              initialSpecies={directorySeedSpecies}
               savedPetIds={savedPetIds}
               comparePetIds={comparePetIds}
               loading={catalogLoading}
