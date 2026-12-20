@@ -5,6 +5,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import { z } from 'zod';
+import {
+  createFirebaseIdTokenVerifier,
+  requireVerifiedFirebaseAuth,
+  type IdTokenVerifier,
+  type VerifiedFirebaseToken,
+} from './auth';
 
 dotenv.config({ path: path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../.env') });
 
@@ -19,26 +25,7 @@ const ALLOWED_MIMES = new Map<string, string>([
   ['image/webp', '.webp'],
 ]);
 
-// In-memory sliding-window rate limiter (per IP + route bucket)
-const rateBuckets = new Map<string, number[]>();
-function rateLimit(bucketName: string, maxRequests: number, windowMs: number) {
-  return (req: Request, res: Response, next: NextFunction): void => {
-    const ip = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.socket.remoteAddress || 'unknown';
-    const key = `${bucketName}:${ip}`;
-    const now = Date.now();
-    const history = (rateBuckets.get(key) ?? []).filter((ts) => now - ts < windowMs);
-    if (history.length >= maxRequests) {
-      res.status(429).json({
-        error: 'Too many requests. Please wait a moment and try again.',
-        retryAfterSeconds: Math.ceil(windowMs / 1000),
-      });
-      return;
-    }
-    history.push(now);
-    rateBuckets.set(key, history);
-    next();
-  };
-}
+// Rate limiter is scoped inside createApiApp() so test instances stay isolated.
 
 function detectMimeFromMagic(buf: Buffer): string | null {
   if (buf.length < 12) return null;
@@ -198,8 +185,34 @@ function resolveStorageMode(): { mode: 'firebase_storage' | 'cloud' | 'local_dev
   return { mode: 'local_dev', bucket };
 }
 
-export function createApiApp() {
+export interface ApiAppOptions {
+  verifyIdToken?: IdTokenVerifier;
+}
+
+export function createApiApp(options: ApiAppOptions = {}) {
   const app = express();
+  const verifyIdToken = options.verifyIdToken ?? createFirebaseIdTokenVerifier();
+  // In-memory sliding-window rate limiter scoped per app instance (per IP + route bucket)
+  const rateBuckets = new Map<string, number[]>();
+  const rateLimit = (bucketName: string, maxRequests: number, windowMs: number) => {
+    return (req: Request, res: Response, next: NextFunction): void => {
+      const ip = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.socket.remoteAddress || 'unknown';
+      const key = `${bucketName}:${ip}`;
+      const now = Date.now();
+      const history = (rateBuckets.get(key) ?? []).filter((ts) => now - ts < windowMs);
+      if (history.length >= maxRequests) {
+        res.status(429).json({
+          error: 'Too many requests. Please wait a moment and try again.',
+          retryAfterSeconds: Math.ceil(windowMs / 1000),
+        });
+        return;
+      }
+      history.push(now);
+      rateBuckets.set(key, history);
+      next();
+    };
+  };
+
   app.set('trust proxy', 1);
   const allowedOrigins = (process.env.FRONTEND_ORIGIN ?? '')
     .split(',')
@@ -263,26 +276,41 @@ export function createApiApp() {
   });
 
   // Optional server-side email alerts (never exposes EMAIL_API_KEY to browser)
-  app.post('/api/alerts/send', rateLimit('alerts', 10, 60_000), async (req, res) => {
-    const parsed = alertSchema.safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({ sent: false, error: 'Invalid alert request payload.' });
-      return;
-    }
+  app.post(
+    '/api/alerts/send',
+    rateLimit('alerts', 10, 60_000),
+    requireVerifiedFirebaseAuth(verifyIdToken),
+    async (req, res) => {
+      const parsed = alertSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ sent: false, error: 'Invalid alert request payload.' });
+        return;
+      }
 
-    const { toEmail, alertType, subject, summary, preferences } = parsed.data;
-    if (!preferences.emailNotificationsEnabled) {
-      res.json({ sent: false, skipped: true, reason: 'Email notifications are disabled in your preferences.' });
-      return;
-    }
-    if (alertType === 'search_alert' && !preferences.searchAlertsEnabled) {
-      res.json({ sent: false, skipped: true, reason: 'Saved-search alerts are paused in your preferences.' });
-      return;
-    }
-    if (alertType === 'reconfirmation_reminder' && !preferences.reconfirmationRemindersEnabled) {
-      res.json({ sent: false, skipped: true, reason: 'Reconfirmation reminders are paused in your preferences.' });
-      return;
-    }
+      const { toEmail, alertType, subject, summary, preferences } = parsed.data;
+      const authUser = res.locals.authUser as VerifiedFirebaseToken;
+      if (alertType === 'test_alert') {
+        const verifiedEmail = (authUser.email ?? '').trim().toLowerCase();
+        if (!verifiedEmail || toEmail.trim().toLowerCase() !== verifiedEmail) {
+          res.status(403).json({
+            sent: false,
+            error: 'Test alerts may only be sent to your verified account email address.',
+          });
+          return;
+        }
+      }
+      if (!preferences.emailNotificationsEnabled) {
+        res.json({ sent: false, skipped: true, reason: 'Email notifications are disabled in your preferences.' });
+        return;
+      }
+      if (alertType === 'search_alert' && !preferences.searchAlertsEnabled) {
+        res.json({ sent: false, skipped: true, reason: 'Saved-search alerts are paused in your preferences.' });
+        return;
+      }
+      if (alertType === 'reconfirmation_reminder' && !preferences.reconfirmationRemindersEnabled) {
+        res.json({ sent: false, skipped: true, reason: 'Reconfirmation reminders are paused in your preferences.' });
+        return;
+      }
 
     const emailStatus = resolveServerEmailStatus();
     if (!emailStatus.configured) {
