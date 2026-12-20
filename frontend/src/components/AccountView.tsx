@@ -8,6 +8,7 @@ import type {
   UserProfile,
 } from '../types';
 import { INQUIRY_STATUS_LABELS } from '../data/sampleData';
+import { auth } from '../firebase';
 import { formatShortDate } from '../utils/freshness';
 import { apiUrl } from '../utils/api';
 import {
@@ -520,9 +521,17 @@ export function AccountView({
                   setAlertTestMsg(null);
                   setAlertTestErr(null);
                   try {
+                    const idToken = await auth.currentUser?.getIdToken();
+                    if (!idToken) {
+                      setAlertTestErr('Please sign in again before sending a test alert.');
+                      return;
+                    }
                     const res = await fetch(apiUrl('/api/alerts/send'), {
                       method: 'POST',
-                      headers: { 'Content-Type': 'application/json' },
+                      headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${idToken}`,
+                      },
                       body: JSON.stringify({
                         toEmail: user.email,
                         alertType: 'test_alert',
@@ -535,7 +544,7 @@ export function AccountView({
                         },
                       }),
                     });
-                    const payload = await res.json();
+                    const payload = await res.json().catch(() => ({}));
                     if (payload.skipped) {
                       setAlertTestMsg(payload.reason || 'Skipped because notifications are disabled.');
                     } else if (!res.ok || !payload.sent) {
