@@ -41,7 +41,7 @@ export function Header({ route, onNavigate, user }: HeaderProps) {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#E5E0D7] bg-[#FAF8F4]/95 backdrop-blur-sm">
+    <header className="sticky top-0 z-40 border-b border-[#E5E0D7] bg-[#FAF8F4]/95 backdrop-blur-sm print:hidden">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-8 px-4 sm:px-6">
         <div className="relative flex items-center gap-2.5 shrink-0">
           <a

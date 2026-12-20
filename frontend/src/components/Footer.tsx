@@ -12,7 +12,7 @@ export function Footer({ onNavigate }: { onNavigate: (route: AppRoute) => void }
   );
 
   return (
-    <footer className="mt-20 border-t border-[#E5E0D7] bg-[#F4F1EA]">
+    <footer className="mt-20 border-t border-[#E5E0D7] bg-[#F4F1EA] print:hidden">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
         <div>
           <div className="group relative inline-flex items-center gap-2.5">

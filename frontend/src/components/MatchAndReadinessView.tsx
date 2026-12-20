@@ -1,8 +1,15 @@
-import { useMemo, useState } from 'react';
-import { ArrowRight, CheckSquare, Square } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowRight, Check, CheckSquare, Copy, Printer, RotateCcw, Square } from 'lucide-react';
 import type { AdopterPreferences, AgeGroup, PetListing, PetSize, Species } from '../types';
 import { READINESS_CHECKLIST_ITEMS } from '../data/sampleData';
 import { buildMatchRecommendations } from '../utils/matching';
+import {
+  getChecklistProgress,
+  loadStoredChecklist,
+  saveStoredChecklist,
+  serializeChecklistSummary,
+  type CheckedChecklistMap,
+} from '../utils/readinessChecklist';
 import { PetPhotoFrame } from './SharedUi';
 
 interface MatchAndReadinessViewProps {
@@ -35,6 +42,17 @@ const AGE_OPTIONS: { value: AgeGroup; label: string }[] = [
   { value: 'senior', label: 'Senior' },
 ];
 
+const VALID_CHECKLIST_IDS = new Set(READINESS_CHECKLIST_ITEMS.map((item) => item.id));
+
+function getBrowserStorage(): Storage | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
 export function MatchAndReadinessView({
   pets,
   initialPreferences,
@@ -57,8 +75,24 @@ export function MatchAndReadinessView({
     openToSpecialCare: initialPreferences?.openToSpecialCare ?? false,
   });
 
-  const [checkedItems, setCheckedItems] = useState<Record<string, boolean>>({});
+  const [checkedItems, setCheckedItems] = useState<CheckedChecklistMap>(() =>
+    loadStoredChecklist(getBrowserStorage(), VALID_CHECKLIST_IDS)
+  );
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'error'>('idle');
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    saveStoredChecklist(getBrowserStorage(), checkedItems, VALID_CHECKLIST_IDS);
+  }, [checkedItems]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   const toggleInList = <T,>(arr: T[] | undefined, item: T): T[] => {
     const list = arr ?? [];
@@ -80,11 +114,67 @@ export function MatchAndReadinessView({
     }
   };
 
-  const completedCount = READINESS_CHECKLIST_ITEMS.filter((item) => checkedItems[item.id]).length;
+  const progress = useMemo(
+    () => getChecklistProgress(READINESS_CHECKLIST_ITEMS, checkedItems),
+    [checkedItems]
+  );
+
+  const handleResetChecklist = () => {
+    setCheckedItems({});
+    saveStoredChecklist(getBrowserStorage(), {}, VALID_CHECKLIST_IDS);
+  };
+
+  const handleCopyChecklistSummary = async () => {
+    const summaryText = serializeChecklistSummary(READINESS_CHECKLIST_ITEMS, checkedItems);
+    let copied = false;
+
+    if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(summaryText);
+        copied = true;
+      } catch {
+        copied = false;
+      }
+    }
+
+    if (!copied && typeof document !== 'undefined') {
+      const textarea = document.createElement('textarea');
+      try {
+        textarea.value = summaryText;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.left = '-9999px';
+        document.body.appendChild(textarea);
+        textarea.select();
+        copied = document.execCommand('copy');
+      } catch {
+        copied = false;
+      } finally {
+        if (textarea.parentNode) {
+          textarea.parentNode.removeChild(textarea);
+        }
+      }
+    }
+
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    setCopyStatus(copied ? 'copied' : 'error');
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopyStatus('idle');
+      copyTimerRef.current = null;
+    }, 3000);
+  };
+
+  const handlePrintChecklist = () => {
+    if (typeof window !== 'undefined' && typeof window.print === 'function') {
+      window.print();
+    }
+  };
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <div className="max-w-2xl">
+    <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 print:max-w-none print:px-0 print:py-2">
+      <div className="max-w-2xl print:hidden">
         <h1 className="font-display text-3xl font-semibold text-[#1F2421] sm:text-4xl">
           Find potentially suitable companions
         </h1>
@@ -93,7 +183,7 @@ export function MatchAndReadinessView({
         </p>
       </div>
 
-      <div className="mt-8 grid items-start gap-8 lg:grid-cols-12">
+      <div className="mt-8 grid items-start gap-8 lg:grid-cols-12 print:hidden">
         {/* Questionnaire */}
         <section className="rounded-xl border border-[#E5E0D7] bg-white p-6 lg:col-span-5">
           <h2 className="font-display text-xl font-semibold text-[#1F2421]">Your preferences</h2>
@@ -345,7 +435,7 @@ export function MatchAndReadinessView({
       </div>
 
       {/* Adoption Readiness Checklist */}
-      <section className="mt-16 border-t border-[#E5E0D7] pt-12">
+      <section className="mt-16 border-t border-[#E5E0D7] pt-12 print:mt-0 print:border-t-0 print:pt-0">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-2xl">
             <h2 className="font-display text-3xl font-semibold text-[#1F2421]">
@@ -356,25 +446,100 @@ export function MatchAndReadinessView({
             </p>
           </div>
           <span className="text-sm font-medium text-[#1E4D3B] tabular-nums">
-            {completedCount} of {READINESS_CHECKLIST_ITEMS.length} checked
+            {progress.completed} of {progress.total} checked ({progress.percent}%)
           </span>
+        </div>
+
+        <div className="mt-4">
+          <div
+            role="progressbar"
+            aria-label="Adoption readiness checklist progress"
+            aria-valuenow={progress.percent}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuetext={`${progress.completed} of ${progress.total} checked (${progress.percent}%)`}
+            className="h-2.5 w-full overflow-hidden rounded-full bg-[#EFECE5] print:border print:border-[#D8D3C8]"
+          >
+            <div
+              className="h-full rounded-full bg-[#1E4D3B] transition-all duration-200"
+              style={{ width: `${progress.percent}%` }}
+            />
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center gap-2.5 print:hidden">
+          <button
+            type="button"
+            onClick={handleCopyChecklistSummary}
+            className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors ${
+              copyStatus === 'copied'
+                ? 'border-[#1E4D3B] bg-[#EBF2EE] text-[#1E4D3B]'
+                : copyStatus === 'error'
+                  ? 'border-[#8A3E24] bg-[#F9EFEA] text-[#8A3E24]'
+                  : 'border-[#E5E0D7] bg-white text-[#1F2421] hover:border-[#1E4D3B] hover:text-[#1E4D3B]'
+            }`}
+          >
+            {copyStatus === 'copied' ? (
+              <>
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                Summary copied
+              </>
+            ) : (
+              <>
+                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                Copy summary
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={handlePrintChecklist}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E5E0D7] bg-white px-3 text-xs font-medium text-[#1F2421] transition-colors hover:border-[#1E4D3B] hover:text-[#1E4D3B]"
+          >
+            <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+            Print checklist
+          </button>
+
+          <button
+            type="button"
+            onClick={handleResetChecklist}
+            disabled={progress.completed === 0}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E5E0D7] bg-white px-3 text-xs font-medium text-[#586059] transition-colors hover:border-[#1E4D3B] hover:text-[#1F2421] disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            Reset checklist
+          </button>
+
+          {copyStatus === 'copied' && (
+            <span className="text-xs text-[#1E4D3B]" role="status">
+              Checklist summary copied to clipboard.
+            </span>
+          )}
+          {copyStatus === 'error' && (
+            <span className="text-xs text-[#8A3E24]" role="status">
+              Could not access clipboard automatically. Try printing or selecting the items manually.
+            </span>
+          )}
         </div>
 
         <ul className="mt-6 grid gap-3 sm:grid-cols-2">
           {READINESS_CHECKLIST_ITEMS.map((item) => {
             const done = Boolean(checkedItems[item.id]);
             return (
-              <li key={item.id}>
+              <li key={item.id} className="print:break-inside-avoid">
                 <button
                   type="button"
                   onClick={() => setCheckedItems((prev) => ({ ...prev, [item.id]: !done }))}
                   aria-pressed={done}
                   className={`flex w-full items-start gap-3 rounded-xl border p-4 text-left transition-colors ${
-                    done ? 'border-[#1E4D3B] bg-[#EBF2EE]/60' : 'border-[#E5E0D7] bg-white hover:bg-[#FAF8F4]'
+                    done
+                      ? 'border-[#1E4D3B] bg-[#EBF2EE]/60 print:border-[#1F2421] print:bg-white'
+                      : 'border-[#E5E0D7] bg-white hover:bg-[#FAF8F4] print:border-[#C9C3B8]'
                   }`}
                 >
                   {done ? (
-                    <CheckSquare className="mt-0.5 h-5 w-5 shrink-0 text-[#1E4D3B]" aria-hidden="true" />
+                    <CheckSquare className="mt-0.5 h-5 w-5 shrink-0 text-[#1E4D3B] print:text-[#1F2421]" aria-hidden="true" />
                   ) : (
                     <Square className="mt-0.5 h-5 w-5 shrink-0 text-[#7B827C]" aria-hidden="true" />
                   )}
@@ -391,7 +556,7 @@ export function MatchAndReadinessView({
         <button
           type="button"
           onClick={onOpenDirectory}
-          className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-[#1E4D3B] hover:underline underline-offset-4"
+          className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-[#1E4D3B] hover:underline underline-offset-4 print:hidden"
         >
           Browse all adoptable pets
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
