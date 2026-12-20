@@ -1,0 +1,6 @@
+{
+  "name": "PawPath",
+  "description": "Find adoptable pets, connect with verified animal shelters and rescues, manage shelter listings and inquiries, and access reviewed pet-care guidance.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,69 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // Global default-deny safety net
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    function isVerifiedUser() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidImageUpload() {
+      return request.resource != null &&
+        request.resource.size > 0 &&
+        request.resource.size <= 2 * 1024 * 1024 &&
+        request.resource.contentType in ['image/jpeg', 'image/png', 'image/webp'];
+    }
+
+    // Shelter pet photos path: /pets/{shelterId}/{petId}/{filename}
+    // Note: Firebase Storage rules cannot query arbitrary Firestore subcollections without
+    // cross-service rules enabled or custom Auth claims (`shelterIds` / `admin`).
+    // Until you configure cross-service firestore.get() or custom claims in Firebase Console,
+    // writes check email verification + custom claims (or matching metadata ownerUid), and
+    // you should restrict shelterId authorization via custom claims or Firebase Storage cross-service rules.
+    function isAdminClaim() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'luv180904@gmail.com' ||
+        request.auth.token.admin == true
+      );
+    }
+
+    function isAuthorizedForShelterPath(shelterId) {
+      return isAdminClaim() || (
+        isVerifiedUser() && (
+          ('shelterId' in request.auth.token && request.auth.token.shelterId == shelterId) ||
+          (
+            request.resource != null &&
+            request.resource.metadata != null &&
+            request.resource.metadata.uploadedBy == request.auth.uid
+          ) ||
+          (
+            resource != null &&
+            resource.metadata != null &&
+            resource.metadata.uploadedBy == request.auth.uid
+          )
+        )
+      );
+    }
+
+    match /pets/{shelterId}/{petId}/{filename} {
+      allow get: if isValidId(shelterId) && isValidId(petId);
+      allow list: if isAdminClaim();
+      allow create, update: if isValidId(shelterId) &&
+        isValidId(petId) &&
+        filename.matches('^[a-zA-Z0-9_\\-]+\\.(jpg|jpeg|png|webp)$') &&
+        isValidImageUpload() &&
+        isAuthorizedForShelterPath(shelterId);
+      allow delete: if isValidId(shelterId) &&
+        isValidId(petId) &&
+        isAuthorizedForShelterPath(shelterId);
+    }
+  }
+}

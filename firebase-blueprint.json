@@ -1,0 +1,277 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile, role, and privacy preferences",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "city": { "type": "string", "maxLength": 100 },
+        "postalCode": { "type": "string", "maxLength": 20 },
+        "role": { "type": "string", "enum": ["adopter", "shelter_staff", "admin"] },
+        "shelterId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "savedPetsPrivate": { "type": "boolean" },
+        "profileVisibleToSheltersOnly": { "type": "boolean" },
+        "emailNotificationsEnabled": { "type": "boolean" },
+        "searchAlertsEnabled": { "type": "boolean" },
+        "reconfirmationRemindersEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "role", "savedPetsPrivate", "profileVisibleToSheltersOnly", "emailNotificationsEnabled", "searchAlertsEnabled", "createdAt", "updatedAt"]
+    },
+    "Shelter": {
+      "title": "Shelter",
+      "description": "Animal shelter or rescue organization public profile and verification status",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 120, "pattern": "^[a-z0-9\\-]+$" },
+        "city": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "state": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "postalCode": { "type": "string", "minLength": 3, "maxLength": 20 },
+        "publicAddress": { "type": "string", "maxLength": 200 },
+        "isAddressPublic": { "type": "boolean" },
+        "serviceArea": { "type": "string", "maxLength": 200 },
+        "contactEmail": { "type": "string", "format": "email", "maxLength": 200 },
+        "contactPhone": { "type": "string", "maxLength": 40 },
+        "website": { "type": "string", "maxLength": 240 },
+        "mission": { "type": "string", "maxLength": 1200 },
+        "adoptionProcess": { "type": "string", "maxLength": 2000 },
+        "typicalResponseTime": { "type": "string", "maxLength": 120 },
+        "feeSummary": { "type": "string", "maxLength": 300 },
+        "requiredDocuments": { "type": "string", "maxLength": 500 },
+        "verificationStatus": { "type": "string", "enum": ["unverified", "pending", "verified", "rejected"] },
+        "verificationReason": { "type": "string", "maxLength": 500 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "isSampleData": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "city", "state", "postalCode", "contactEmail", "verificationStatus", "ownerUid", "isSampleData", "createdAt", "updatedAt"]
+    },
+    "ShelterMember": {
+      "title": "ShelterMember",
+      "description": "Authorized staff membership for a shelter organization",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "memberRole": { "type": "string", "enum": ["owner", "manager", "coordinator"] },
+        "status": { "type": "string", "enum": ["active", "invited", "revoked"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "memberRole", "status", "createdAt"]
+    },
+    "PetListing": {
+      "title": "PetListing",
+      "description": "Adoptable pet listing with provenance and freshness timestamps",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "shelterId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "shelterName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "species": { "type": "string", "enum": ["dog", "cat", "rabbit", "small_animal", "bird"] },
+        "breed": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "ageGroup": { "type": "string", "enum": ["baby", "young", "adult", "senior"] },
+        "ageMonths": { "type": "number" },
+        "size": { "type": "string", "enum": ["small", "medium", "large", "extra_large"] },
+        "sex": { "type": "string", "enum": ["female", "male", "unknown"] },
+        "city": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "state": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "postalCode": { "type": "string", "minLength": 3, "maxLength": 20 },
+        "energyLevel": { "type": "string", "enum": ["calm", "moderate", "active"] },
+        "goodWithChildren": { "type": "string", "enum": ["yes", "no", "unknown"] },
+        "goodWithDogs": { "type": "string", "enum": ["yes", "no", "unknown"] },
+        "goodWithCats": { "type": "string", "enum": ["yes", "no", "unknown"] },
+        "specialCareNeeded": { "type": "boolean" },
+        "experiencedAdopterPreferred": { "type": "boolean" },
+        "temperament": { "type": "string", "maxLength": 1000 },
+        "careNeeds": { "type": "string", "maxLength": 1000 },
+        "compatibilityNotes": { "type": "string", "maxLength": 800 },
+        "adoptionRequirements": { "type": "string", "maxLength": 800 },
+        "adoptionFee": { "type": "number" },
+        "photos": { "type": "array" },
+        "publicationState": { "type": "string", "enum": ["draft", "published", "archived", "flagged"] },
+        "availabilityStatus": { "type": "string", "enum": ["available", "pending", "adopted", "on_hold", "unknown"] },
+        "viewCount": { "type": "number" },
+        "saveCount": { "type": "number" },
+        "isSampleData": { "type": "boolean" },
+        "lastConfirmedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "shelterId", "shelterName", "name", "species", "breed", "ageGroup", "size", "sex", "city", "state", "postalCode", "publicationState", "availabilityStatus", "isSampleData", "lastConfirmedAt", "createdAt", "updatedAt"]
+    },
+    "SavedPet": {
+      "title": "SavedPet",
+      "description": "User saved pet bookmark",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "petId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "petName": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "petId", "createdAt"]
+    },
+    "SavedSearch": {
+      "title": "SavedSearch",
+      "description": "Saved directory search criteria and notification preference",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "species": { "type": "string", "maxLength": 40 },
+        "size": { "type": "string", "maxLength": 40 },
+        "ageGroup": { "type": "string", "maxLength": 40 },
+        "postalCode": { "type": "string", "maxLength": 20 },
+        "notifyEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "label", "notifyEnabled", "createdAt"]
+    },
+    "AdoptionInquiry": {
+      "title": "AdoptionInquiry",
+      "description": "Adoption inquiry shared strictly between applicant, owning shelter, and admins",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "petId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "petName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "shelterId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "shelterName": { "type": "string", "maxLength": 120 },
+        "applicantUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "applicantName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "applicantEmail": { "type": "string", "format": "email", "maxLength": 200 },
+        "applicantPhone": { "type": "string", "maxLength": 40 },
+        "housingType": { "type": "string", "enum": ["house", "apartment", "townhouse", "other"] },
+        "householdSummary": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "petExperience": { "type": "string", "maxLength": 1000 },
+        "message": { "type": "string", "minLength": 10, "maxLength": 2000 },
+        "consentToShare": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["submitted", "under_review", "follow_up_needed", "approved", "declined", "closed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "petId", "petName", "shelterId", "applicantUid", "applicantName", "applicantEmail", "housingType", "householdSummary", "message", "consentToShare", "status", "createdAt", "updatedAt"]
+    },
+    "InternalNote": {
+      "title": "InternalNote",
+      "description": "Private shelter staff or admin note on an inquiry",
+      "type": "object",
+      "properties": {
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "shelterId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "body": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorUid", "authorName", "shelterId", "body", "createdAt"]
+    },
+    "CareGuide": {
+      "title": "CareGuide",
+      "description": "Educational pet-care guide with author and last-reviewed metadata",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "category": { "type": "string", "enum": ["getting_started", "nutrition", "training", "health", "adoption_preparation", "post_adoption"] },
+        "summary": { "type": "string", "minLength": 10, "maxLength": 400 },
+        "authorOrOrg": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "readTimeMinutes": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "published", "archived"] },
+        "lastReviewedAt": { "type": "string", "format": "date-time" },
+        "isSampleData": { "type": "boolean" }
+      },
+      "required": ["id", "title", "category", "summary", "authorOrOrg", "status", "lastReviewedAt", "isSampleData"]
+    },
+    "ModerationReport": {
+      "title": "ModerationReport",
+      "description": "User report for inaccurate, scam, abusive, privacy, or outdated content",
+      "type": "object",
+      "properties": {
+        "targetType": { "type": "string", "enum": ["pet", "shelter", "guide", "user"] },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "reason": { "type": "string", "enum": ["inaccurate", "outdated", "suspected_scam", "abusive", "privacy_concern", "other"] },
+        "details": { "type": "string", "minLength": 10, "maxLength": 1500 },
+        "reporterUid": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["open", "reviewing", "resolved", "dismissed"] },
+        "resolutionNote": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["targetType", "targetId", "reason", "details", "status", "createdAt"]
+    },
+    "AuditEvent": {
+      "title": "AuditEvent",
+      "description": "Immutable administrative moderation and status change history record",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 200 },
+        "action": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "targetType": { "type": "string", "maxLength": 40 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "summary": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "action", "targetType", "targetId", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profile and notification/privacy controls"
+    },
+    "/admins/{userId}": {
+      "schema": "string",
+      "description": "Trusted administrator lookup documents"
+    },
+    "/shelters/{shelterId}": {
+      "schema": { "$ref": "#/entities/Shelter" },
+      "description": "Shelter organizations and verification state"
+    },
+    "/shelters/{shelterId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/ShelterMember" },
+      "description": "Authorized staff members for a shelter organization"
+    },
+    "/pets/{petId}": {
+      "schema": { "$ref": "#/entities/PetListing" },
+      "description": "Adoptable pet listings with freshness timestamps"
+    },
+    "/savedPets/{saveId}": {
+      "schema": { "$ref": "#/entities/SavedPet" },
+      "description": "User saved pet bookmarks"
+    },
+    "/savedSearches/{searchId}": {
+      "schema": { "$ref": "#/entities/SavedSearch" },
+      "description": "User saved searches and notification opt-in"
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/AdoptionInquiry" },
+      "description": "Adoption inquiries accessible only to applicant, owning shelter staff, and admins"
+    },
+    "/inquiries/{inquiryId}/internalNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/InternalNote" },
+      "description": "Private internal shelter notes hidden from applicants"
+    },
+    "/guides/{guideId}": {
+      "schema": { "$ref": "#/entities/CareGuide" },
+      "description": "Browsable educational pet-care guides"
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ModerationReport" },
+      "description": "User reports for moderation"
+    },
+    "/auditEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/AuditEvent" },
+      "description": "Admin audit history"
+    }
+  }
+}

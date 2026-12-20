@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="880" viewBox="0 0 1440 880">
+  <defs>
+    <style>
+      .font { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+      .outer-title { font-size: 20px; font-weight: 600; fill: #232F3E; }
+      .group-title { font-size: 16.5px; font-weight: 600; fill: #232F3E; }
+      .subgroup-title { font-size: 14.5px; font-weight: 500; fill: #232F3E; }
+      .box-title { font-size: 15.5px; font-weight: 600; fill: #232F3E; }
+      .label { font-size: 14px; font-weight: 500; fill: #232F3E; }
+      .sublabel { font-size: 11.8px; font-weight: 400; fill: #545B64; }
+      .edge-label { font-size: 11.2px; font-weight: 500; fill: #545B64; }
+      .badge-text { font-size: 15px; font-weight: 700; fill: #FFFFFF; }
+      .line { fill: none; stroke: #232F3E; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+      .line-dashed { fill: none; stroke: #545B64; stroke-width: 1.6; stroke-dasharray: 6,5; stroke-linecap: round; stroke-linejoin: round; }
+      .arrow-head { fill: none; stroke: #232F3E; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+      .arrow-head-dashed { fill: none; stroke: #545B64; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+  </defs>
+
+  <!-- White Canvas -->
+  <rect x="0" y="0" width="1440" height="880" fill="#FFFFFF"/>
+
+  <!-- Outer Cloud Architecture Frame -->
+  <rect x="24" y="22" width="1392" height="836" fill="#FFFFFF" stroke="#232F3E" stroke-width="2.2"/>
+
+  <!-- Top-Left PawPath Badge -->
+  <rect x="24" y="22" width="44" height="44" fill="#232F3E"/>
+  <!-- Minimalist white paw icon -->
+  <g fill="#FFFFFF">
+    <ellipse cx="36.5" cy="40.5" rx="2.7" ry="3.7" transform="rotate(-18 36.5 40.5)"/>
+    <ellipse cx="42.5" cy="35.3" rx="2.7" ry="3.9" transform="rotate(-6 42.5 35.3)"/>
+    <ellipse cx="49.5" cy="35.3" rx="2.7" ry="3.9" transform="rotate(6 49.5 35.3)"/>
+    <ellipse cx="55.5" cy="40.5" rx="2.7" ry="3.7" transform="rotate(18 55.5 40.5)"/>
+    <path d="M46 42.5c-4.5 0-8 4.4-8 7.8 0 2.5 1.8 4.2 4 4.2 1.4 0 2.7-.7 4-.7s2.6.7 4 .7c2.2 0 4-1.7 4-4.2 0-3.4-3.5-7.8-8-7.8z"/>
+  </g>
+  <text x="86" y="51" class="font outer-title">PawPath Cloud &amp; Platform Architecture</text>
+
+  <!-- Left Main Group: Core Application & Firebase Platform -->
+  <rect x="48" y="106" width="934" height="726" fill="#FFFFFF" stroke="#232F3E" stroke-width="1.9"/>
+  <rect x="48" y="106" width="42" height="42" fill="#232F3E"/>
+  <!-- White cloud glyph -->
+  <path d="M62 133h14.5a4.5 4.5 0 0 0 .8-8.9 6.2 6.2 0 0 0-11.8-1.4A4.6 4.6 0 0 0 62 133z"
+        fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/>
+  <text x="106" y="133" class="font group-title">Production Platform (Vercel · Render · Firebase)</text>
+
+  <!-- Right Main Group: Security Rules, External Services & Dev Fallback -->
+  <rect x="1024" y="106" width="368" height="726" fill="#FFFFFF" stroke="#232F3E" stroke-width="1.9"/>
+  <rect x="1024" y="106" width="42" height="42" fill="#232F3E"/>
+  <!-- White cloud glyph -->
+  <path d="M1038 133h14.5a4.5 4.5 0 0 0 .8-8.9 6.2 6.2 0 0 0-11.8-1.4A4.6 4.6 0 0 0 1038 133z"
+        fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/>
+  <text x="1082" y="133" class="font group-title">Rules, Integrations &amp; Dev Mode</text>
+
+  <!-- Dashed Subgroup: Authentication (top-left inside Production Platform) -->
+  <rect x="116" y="164" width="268" height="156" fill="#FFFFFF" stroke="#545B64" stroke-width="1.5" stroke-dasharray="4,4"/>
+  <text x="250" y="187" text-anchor="middle" class="font subgroup-title">Authentication</text>
+
+  <!-- Firebase Auth Icon (#DD344C) -->
+  <g transform="translate(150, 200)">
+    <rect x="0" y="0" width="66" height="66" fill="#DD344C"/>
+    <!-- Card outline + person + verified check (Cognito-style) -->
+    <rect x="12" y="16" width="36" height="32" rx="1.5" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+    <line x1="17" y1="24" x2="27" y2="24" stroke="#FFFFFF" stroke-width="2"/>
+    <line x1="17" y1="30" x2="27" y2="30" stroke="#FFFFFF" stroke-width="2"/>
+    <line x1="17" y1="36" x2="24" y2="36" stroke="#FFFFFF" stroke-width="2"/>
+    <circle cx="36" cy="28" r="4.3" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+    <path d="M29.5 41c0-3.6 2.9-6.2 6.5-6.2s6.5 2.6 6.5 6.2" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+    <circle cx="48" cy="46" r="8" fill="#DD344C" stroke="#FFFFFF" stroke-width="2"/>
+    <path d="M44.5 46.2l2.4 2.4 4.8-4.8" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="183" y="286" text-anchor="middle" class="font label">Firebase Auth</text>
+  <text x="183" y="303" text-anchor="middle" class="font sublabel">ID tokens &amp; claims</text>
+
+  <!-- Google / Email-PW OAuth Icon (OpenID-style clean white bg) -->
+  <g transform="translate(279, 200)">
+    <!-- Half curved arrow in warm amber + keyhole pillar in slate -->
+    <path d="M35 12v44" stroke="#D97706" stroke-width="4.2" stroke-linecap="round"/>
+    <path d="M35 52c-13.5 0-22-6.2-22-14s8.5-14 22-14" fill="none" stroke="#687078" stroke-width="3.6" stroke-linecap="round"/>
+    <path d="M40 24.5c8.5 1.3 14.5 5.4 16 10.6" fill="none" stroke="#687078" stroke-width="3.6" stroke-linecap="round"/>
+    <path d="M51 31l5.4 5.2 4.1-6.1" fill="none" stroke="#687078" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="35" cy="12" r="2.2" fill="#D97706"/>
+  </g>
+  <text x="312" y="286" text-anchor="middle" class="font label">Google / Email-PW</text>
+  <text x="312" y="303" text-anchor="middle" class="font sublabel">Verified sign-in</text>
+
+  <!-- Cloud Firestore Icon (#C925D1 — DynamoDB-style database + bolt) -->
+  <g transform="translate(556, 180)">
+    <rect x="0" y="0" width="68" height="68" fill="#C925D1"/>
+    <!-- Cylinder layers -->
+    <ellipse cx="27" cy="19" rx="14" ry="5" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+    <path d="M13 19v10c0 2.8 6.3 5 14 5 2 0 4-.2 5.6-.5" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+    <path d="M13 29v10c0 2.8 6.3 5 14 5 1.4 0 2.8-.1 4-.3" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+    <path d="M13 39v10c0 2.8 6.3 5 14 5 2.5 0 4.8-.3 6.8-.7" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+    <path d="M41 19v7" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+    <!-- Lightning bolt (real-time queries) -->
+    <path d="M48 22L36 39h9l-4 16 15-19h-9l4-14z" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+  </g>
+  <text x="590" y="269" text-anchor="middle" class="font label">Cloud Firestore</text>
+  <text x="590" y="286" text-anchor="middle" class="font sublabel">12 collections · Freshness</text>
+
+  <!-- Firebase Web SDK Icon (#E7157B — AppSync-style hub) -->
+  <g transform="translate(364, 386)">
+    <rect x="0" y="0" width="68" height="68" fill="#E7157B"/>
+    <!-- Outer sync circle arcs -->
+    <path d="M18 28A18 18 0 0 1 48 20" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+    <path d="M44 15l4.2 5.2-6.2 1.2" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M50 40A18 18 0 0 1 20 48" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+    <path d="M24 53l-4.2-5.2 6.2-1.2" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Inner SDK graph triangle -->
+    <line x1="34" y1="22" x2="22" y2="42" stroke="#FFFFFF" stroke-width="2"/>
+    <line x1="34" y1="22" x2="46" y2="42" stroke="#FFFFFF" stroke-width="2"/>
+    <line x1="22" y1="42" x2="46" y2="42" stroke="#FFFFFF" stroke-width="2"/>
+    <circle cx="34" cy="22" r="3.4" fill="#E7157B" stroke="#FFFFFF" stroke-width="2"/>
+    <circle cx="22" cy="42" r="3.4" fill="#E7157B" stroke="#FFFFFF" stroke-width="2"/>
+    <circle cx="46" cy="42" r="3.4" fill="#E7157B" stroke="#FFFFFF" stroke-width="2"/>
+  </g>
+  <text x="398" y="476" text-anchor="middle" class="font label">Firebase Web SDK</text>
+  <text x="398" y="493" text-anchor="middle" class="font sublabel">frontend/src/firebase.ts</text>
+
+  <!-- Firebase Storage Icon (#7AA116 — S3-style bucket) -->
+  <g transform="translate(556, 386)">
+    <rect x="0" y="0" width="68" height="68" fill="#7AA116"/>
+    <!-- Clean bucket outline + handle -->
+    <ellipse cx="34" cy="20" rx="17" ry="6" fill="none" stroke="#FFFFFF" stroke-width="2.2"/>
+    <path d="M17 20l3.5 30c.4 3.1 6.3 5.5 13.5 5.5s13.1-2.4 13.5-5.5L51 20" fill="none" stroke="#FFFFFF" stroke-width="2.2"/>
+    <path d="M35 28c6.5 1.8 11.5 5.5 14 10" fill="none" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round"/>
+    <circle cx="34" cy="28" r="2.2" fill="#FFFFFF"/>
+  </g>
+  <text x="590" y="476" text-anchor="middle" class="font label">Firebase Storage</text>
+  <text x="590" y="493" text-anchor="middle" class="font sublabel">Optional photos (≤ 2 MB)</text>
+
+  <!-- Tall Magenta Container: Render Express API (Step Functions-style box) -->
+  <rect x="720" y="294" width="236" height="302" fill="#FFFFFF" stroke="#E7157B" stroke-width="2.1"/>
+  <rect x="720" y="294" width="38" height="38" fill="#E7157B"/>
+  <!-- Workflow/API nodes badge icon -->
+  <g fill="none" stroke="#FFFFFF" stroke-width="1.6">
+    <rect x="726" y="302" width="7" height="5" rx="0.5"/>
+    <rect x="726" y="310" width="7" height="5" rx="0.5"/>
+    <rect x="726" y="318" width="7" height="5" rx="0.5"/>
+    <rect x="742" y="306" width="9" height="13" rx="0.5"/>
+    <path d="M733 304.5h5v8h4M733 312.5h9M733 320.5h5v-8"/>
+  </g>
+  <text x="770" y="314" class="font box-title">Render Express API</text>
+  <text x="770" y="331" class="font sublabel">backend/src/app.ts (Node ≥ 22)</text>
+
+  <!-- Inside Render Express API: Middleware (#ED7100) -->
+  <g transform="translate(808, 348)">
+    <rect x="0" y="0" width="60" height="60" fill="#ED7100"/>
+    <!-- Shield + validation checkmark -->
+    <path d="M30 12L15 18v12c0 10.2 6.4 17.5 15 20 8.6-2.5 15-9.8 15-20V18L30 12z"
+          fill="none" stroke="#FFFFFF" stroke-width="2.1" stroke-linejoin="round"/>
+    <path d="M23.5 30.5l4.5 4.5 9-9.5" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="838" y="427" text-anchor="middle" class="font label">API Middleware</text>
+  <text x="838" y="443" text-anchor="middle" class="font sublabel">CORS · Rate limit · Zod</text>
+
+  <!-- Inside Render Express API: REST Endpoints (#E7157B) -->
+  <g transform="translate(808, 468)">
+    <rect x="0" y="0" width="60" height="60" fill="#E7157B"/>
+    <!-- Stacked route/document card + cloud/node feel -->
+    <rect x="13" y="16" width="22" height="29" rx="1" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+    <line x1="17" y1="23" x2="29" y2="23" stroke="#FFFFFF" stroke-width="2"/>
+    <line x1="17" y1="29" x2="29" y2="29" stroke="#FFFFFF" stroke-width="2"/>
+    <line x1="17" y1="35" x2="25" y2="35" stroke="#FFFFFF" stroke-width="2"/>
+    <path d="M35 38h10a4 4 0 0 0 .8-7.9 5.5 5.5 0 0 0-10.3-1.4A4.1 4.1 0 0 0 35 38z"
+          fill="#E7157B" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+  </g>
+  <text x="838" y="547" text-anchor="middle" class="font label">REST Endpoints</text>
+  <text x="838" y="563" text-anchor="middle" class="font sublabel">/api/health · /api/alerts/send</text>
+  <text x="838" y="579" text-anchor="middle" class="font sublabel">/api/csv/validate · /pets/export-csv</text>
+
+  <!-- Vercel Edge CDN Icon (#8C4FFF — CloudFront-style globe) -->
+  <g transform="translate(364, 636)">
+    <rect x="0" y="0" width="68" height="68" fill="#8C4FFF"/>
+    <!-- Globe + edge nodes -->
+    <circle cx="34" cy="34" r="20" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+    <ellipse cx="34" cy="34" rx="10" ry="20" fill="none" stroke="#FFFFFF" stroke-width="1.6"/>
+    <path d="M16 26c6 4 12 6 18 6s12-2 18-6" fill="none" stroke="#FFFFFF" stroke-width="1.6"/>
+    <path d="M16 42c6-4 12-6 18-6s12 2 18 6" fill="none" stroke="#FFFFFF" stroke-width="1.6"/>
+    <circle cx="24" cy="24" r="3" fill="#8C4FFF" stroke="#FFFFFF" stroke-width="1.8"/>
+    <circle cx="45" cy="28" r="3" fill="#8C4FFF" stroke="#FFFFFF" stroke-width="1.8"/>
+    <circle cx="31" cy="46" r="3" fill="#8C4FFF" stroke="#FFFFFF" stroke-width="1.8"/>
+  </g>
+  <text x="398" y="725" text-anchor="middle" class="font label">Vercel Edge CDN</text>
+  <text x="398" y="742" text-anchor="middle" class="font sublabel">React 19 · Vite 8 · vercel.json</text>
+
+  <!-- Static Build Bundle Icon (#7AA116 — package/dist) -->
+  <g transform="translate(556, 636)">
+    <rect x="0" y="0" width="68" height="68" fill="#7AA116"/>
+    <!-- Isometric bundle box + code brackets -->
+    <polygon points="34,14 53,24 34,34 15,24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+    <polyline points="15,24 15,44 34,54 53,44 53,24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+    <line x1="34" y1="34" x2="34" y2="54" stroke="#FFFFFF" stroke-width="2"/>
+  </g>
+  <text x="590" y="725" text-anchor="middle" class="font label">Static Build Output</text>
+  <text x="590" y="742" text-anchor="middle" class="font sublabel">frontend/dist (SPA assets)</text>
+
+  <!-- Browser / Monitor Icon: PawPath Web UI -->
+  <g transform="translate(92, 578)">
+    <!-- Outer monitor frame -->
+    <rect x="4" y="6" width="60" height="40" rx="2" fill="#FFFFFF" stroke="#232F3E" stroke-width="2.1"/>
+    <!-- Top bar & inner UI skeleton -->
+    <rect x="9" y="12" width="18" height="28" fill="none" stroke="#232F3E" stroke-width="1.6"/>
+    <line x1="32" y1="15" x2="58" y2="15" stroke="#232F3E" stroke-width="1.8"/>
+    <line x1="32" y1="22" x2="58" y2="22" stroke="#232F3E" stroke-width="1.8"/>
+    <line x1="32" y1="29" x2="52" y2="29" stroke="#232F3E" stroke-width="1.8"/>
+    <line x1="32" y1="36" x2="46" y2="36" stroke="#232F3E" stroke-width="1.8"/>
+    <!-- Monitor stand -->
+    <line x1="34" y1="46" x2="34" y2="54" stroke="#232F3E" stroke-width="2.1"/>
+    <line x1="20" y1="54" x2="48" y2="54" stroke="#232F3E" stroke-width="2.1" stroke-linecap="round"/>
+  </g>
+  <text x="126" y="655" text-anchor="middle" class="font label">PawPath Web UI</text>
+  <text x="126" y="672" text-anchor="middle" class="font sublabel">(Browser SPA)</text>
+
+  <!-- User Outline Icon -->
+  <g transform="translate(98, 696)">
+    <circle cx="28" cy="18" r="11" fill="#FFFFFF" stroke="#232F3E" stroke-width="2.1"/>
+    <path d="M8 54c0-11 9-19 20-19s20 8 20 19z" fill="#FFFFFF" stroke="#232F3E" stroke-width="2.1" stroke-linejoin="round"/>
+  </g>
+  <text x="126" y="772" text-anchor="middle" class="font label">User</text>
+  <text x="126" y="789" text-anchor="middle" class="font sublabel">Adopter · Staff · Admin</text>
+
+  <!-- RIGHT GROUP: Top row — 3 Orange Spec/Rule Document Icons -->
+  <!-- 1. firestore.rules -->
+  <g transform="translate(1062, 180)">
+    <rect x="0" y="0" width="46" height="58" fill="#FFFFFF" stroke="#ED7100" stroke-width="2.3"/>
+    <rect x="8" y="10" width="8" height="8" fill="none" stroke="#ED7100" stroke-width="1.9"/>
+    <line x1="21" y1="14" x2="38" y2="14" stroke="#ED7100" stroke-width="2"/>
+    <rect x="8" y="25" width="8" height="8" fill="none" stroke="#ED7100" stroke-width="1.9"/>
+    <line x1="21" y1="29" x2="38" y2="29" stroke="#ED7100" stroke-width="2"/>
+    <rect x="8" y="40" width="8" height="8" fill="none" stroke="#ED7100" stroke-width="1.9"/>
+    <line x1="21" y1="44" x2="38" y2="44" stroke="#ED7100" stroke-width="2"/>
+  </g>
+  <text x="1085" y="261" text-anchor="middle" class="font label">firestore.rules</text>
+  <text x="1085" y="278" text-anchor="middle" class="font sublabel">RBAC &amp; deny-all</text>
+
+  <!-- 2. storage.rules -->
+  <g transform="translate(1177, 180)">
+    <rect x="0" y="0" width="46" height="58" fill="#FFFFFF" stroke="#ED7100" stroke-width="2.3"/>
+    <rect x="8" y="10" width="8" height="8" fill="none" stroke="#ED7100" stroke-width="1.9"/>
+    <line x1="21" y1="14" x2="38" y2="14" stroke="#ED7100" stroke-width="2"/>
+    <rect x="8" y="25" width="8" height="8" fill="none" stroke="#ED7100" stroke-width="1.9"/>
+    <line x1="21" y1="29" x2="38" y2="29" stroke="#ED7100" stroke-width="2"/>
+    <rect x="8" y="40" width="8" height="8" fill="none" stroke="#ED7100" stroke-width="1.9"/>
+    <line x1="21" y1="44" x2="38" y2="44" stroke="#ED7100" stroke-width="2"/>
+  </g>
+  <text x="1200" y="261" text-anchor="middle" class="font label">storage.rules</text>
+  <text x="1200" y="278" text-anchor="middle" class="font sublabel">MIME &amp; claim checks</text>
+
+  <!-- 3. firebase-blueprint.json -->
+  <g transform="translate(1295, 180)">
+    <rect x="0" y="0" width="46" height="58" fill="#FFFFFF" stroke="#ED7100" stroke-width="2.3"/>
+    <rect x="8" y="10" width="8" height="8" fill="none" stroke="#ED7100" stroke-width="1.9"/>
+    <line x1="21" y1="14" x2="38" y2="14" stroke="#ED7100" stroke-width="2"/>
+    <rect x="8" y="25" width="8" height="8" fill="none" stroke="#ED7100" stroke-width="1.9"/>
+    <line x1="21" y1="29" x2="38" y2="29" stroke="#ED7100" stroke-width="2"/>
+    <rect x="8" y="40" width="8" height="8" fill="none" stroke="#ED7100" stroke-width="1.9"/>
+    <line x1="21" y1="44" x2="38" y2="44" stroke="#ED7100" stroke-width="2"/>
+  </g>
+  <text x="1318" y="261" text-anchor="middle" class="font label">firebase-blueprint</text>
+  <text x="1318" y="278" text-anchor="middle" class="font sublabel">.json (12 schemas)</text>
+
+  <!-- RIGHT GROUP: Middle row — Resend / SendGrid (#ED7100) -->
+  <g transform="translate(1098, 412)">
+    <rect x="0" y="0" width="68" height="68" fill="#ED7100"/>
+    <!-- Clean envelope + outgoing spark -->
+    <rect x="14" y="22" width="40" height="26" rx="1.5" fill="none" stroke="#FFFFFF" stroke-width="2.2"/>
+    <polyline points="15,23 34,37 53,23" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M48 16l6-4M53 20l6-1" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <text x="1132" y="502" text-anchor="middle" class="font label">Resend / SendGrid</text>
+  <text x="1132" y="519" text-anchor="middle" class="font sublabel">Optional email alerts</text>
+  <text x="1132" y="535" text-anchor="middle" class="font sublabel">(server-side key only)</text>
+
+  <!-- RIGHT GROUP: Middle-right — Local Dev Photo Icon (orange outline image, ECR-Docker-style) -->
+  <g transform="translate(1258, 416)">
+    <rect x="0" y="0" width="64" height="54" fill="#FFFFFF" stroke="#ED7100" stroke-width="2.3"/>
+    <circle cx="19" cy="18" r="5.5" fill="none" stroke="#ED7100" stroke-width="2.1"/>
+    <polyline points="4,46 21,30 33,40 46,24 60,42" fill="none" stroke="#ED7100" stroke-width="2.2" stroke-linejoin="round"/>
+  </g>
+  <text x="1290" y="502" text-anchor="middle" class="font label">Local Dev Uploads</text>
+  <text x="1290" y="519" text-anchor="middle" class="font sublabel">./uploads/ via local.ts</text>
+  <text x="1290" y="535" text-anchor="middle" class="font sublabel">(dev-only fallback)</text>
+
+  <!-- RIGHT GROUP: Bottom row — Google Maps Platform (#2B6CB0) -->
+  <g transform="translate(1098, 636)">
+    <rect x="0" y="0" width="68" height="68" fill="#2B6CB0"/>
+    <!-- Map pin -->
+    <path d="M34 15c-8.3 0-14 6.1-14 13.7 0 9.8 14 23.8 14 23.8s14-14 14-23.8C48 21.1 42.3 15 34 15z"
+          fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round"/>
+    <circle cx="34" cy="28.5" r="5" fill="none" stroke="#FFFFFF" stroke-width="2.1"/>
+  </g>
+  <text x="1132" y="725" text-anchor="middle" class="font label">Google Maps JS</text>
+  <text x="1132" y="742" text-anchor="middle" class="font sublabel">Optional public shelter map</text>
+  <text x="1132" y="758" text-anchor="middle" class="font sublabel">(fallback: city/postal list)</text>
+
+  <!-- RIGHT GROUP: Bottom-right — GitHub Actions / Tests Icon (#545B64) -->
+  <g transform="translate(1258, 636)">
+    <rect x="0" y="0" width="64" height="64" fill="#FFFFFF" stroke="#232F3E" stroke-width="2.1"/>
+    <!-- Terminal / test check icon -->
+    <line x1="0" y1="15" x2="64" y2="15" stroke="#232F3E" stroke-width="1.9"/>
+    <circle cx="8" cy="7.5" r="2" fill="#232F3E"/>
+    <circle cx="16" cy="7.5" r="2" fill="#232F3E"/>
+    <polyline points="12,30 20,38 12,46" fill="none" stroke="#232F3E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="25" y1="46" x2="40" y2="46" stroke="#232F3E" stroke-width="2.2" stroke-linecap="round"/>
+    <polyline points="42,29 46,34 55,24" fill="none" stroke="#7AA116" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="1290" y="725" text-anchor="middle" class="font label">Local Dev &amp; Tests</text>
+  <text x="1290" y="742" text-anchor="middle" class="font sublabel">npm run dev (:3000)</text>
+  <text x="1290" y="758" text-anchor="middle" class="font sublabel">npm test · eslint rules</text>
+
+  <!-- ===================== ORTHOGONAL CONNECTORS & ARROWHEADS ===================== -->
+
+  <!-- [1] PawPath Web UI -> Vercel Edge CDN -> Static Build Output -->
+  <polyline points="156,614 206,614 206,670 356,670" class="line"/>
+  <polyline points="348,663 356,670 348,677" class="arrow-head"/>
+  <line x1="432" y1="670" x2="548" y2="670" class="line"/>
+  <polyline points="540,663 548,670 540,677" class="arrow-head"/>
+
+  <!-- [2] PawPath Web UI -> Authentication dashed box -->
+  <polyline points="96,604 72,604 72,242 108,242" class="line"/>
+  <polyline points="100,235 108,242 100,249" class="arrow-head"/>
+
+  <!-- [3] PawPath Web UI -> Firebase Web SDK -->
+  <polyline points="126,584 126,420 356,420" class="line"/>
+  <polyline points="348,413 356,420 348,427" class="arrow-head"/>
+
+  <!-- [4] Firebase Web SDK -> Cloud Firestore -->
+  <polyline points="398,386 398,214 548,214" class="line"/>
+  <polyline points="540,207 548,214 540,221" class="arrow-head"/>
+
+  <!-- [5] Firebase Web SDK -> Firebase Storage -->
+  <line x1="432" y1="420" x2="548" y2="420" class="line"/>
+  <polyline points="540,413 548,420 540,427" class="arrow-head"/>
+
+  <!-- [6] PawPath Web UI -> Render Express API (wide clean y=556 corridor) -->
+  <polyline points="156,596 208,596 208,556 686,556 686,446 712,446" class="line"/>
+  <polyline points="704,439 712,446 704,453" class="arrow-head"/>
+
+  <!-- [7] Render Express API -> Resend / SendGrid -->
+  <line x1="956" y1="446" x2="1090" y2="446" class="line"/>
+  <polyline points="1082,439 1090,446 1082,453" class="arrow-head"/>
+
+  <!-- [8] PawPath Web UI -> Google Maps JS (clears User label completely at x=224!) -->
+  <polyline points="156,626 224,626 224,804 1004,804 1004,670 1090,670" class="line"/>
+  <polyline points="1082,663 1090,670 1082,677" class="arrow-head"/>
+
+  <!-- Rules Enforcement Dashed Arrow (firestore.rules -> Cloud Firestore, straight horizontal above Express API) -->
+  <line x1="1062" y1="214" x2="632" y2="214" class="line-dashed"/>
+  <polyline points="640,207 632,214 640,221" class="arrow-head-dashed"/>
+  <rect x="742" y="196" width="194" height="24" fill="#FFFFFF"/>
+  <text x="839" y="211" text-anchor="middle" class="font edge-label">Deployed &amp; enforced in Firebase</text>
+
+  <!-- ===================== NUMBERED BLACK STEP BADGES (1-8) ===================== -->
+
+  <!-- Badge 1 -->
+  <g transform="translate(284, 636)">
+    <circle cx="0" cy="0" r="17" fill="#161E2D"/>
+    <text x="0" y="5.5" text-anchor="middle" class="font badge-text">1</text>
+  </g>
+
+  <!-- Badge 2 -->
+  <g transform="translate(99, 466)">
+    <circle cx="0" cy="0" r="17" fill="#161E2D"/>
+    <text x="0" y="5.5" text-anchor="middle" class="font badge-text">2</text>
+  </g>
+
+  <!-- Badge 3 -->
+  <g transform="translate(262, 386)">
+    <circle cx="0" cy="0" r="17" fill="#161E2D"/>
+    <text x="0" y="5.5" text-anchor="middle" class="font badge-text">3</text>
+  </g>
+
+  <!-- Badge 4 -->
+  <g transform="translate(474, 180)">
+    <circle cx="0" cy="0" r="17" fill="#161E2D"/>
+    <text x="0" y="5.5" text-anchor="middle" class="font badge-text">4</text>
+  </g>
+
+  <!-- Badge 5 -->
+  <g transform="translate(490, 386)">
+    <circle cx="0" cy="0" r="17" fill="#161E2D"/>
+    <text x="0" y="5.5" text-anchor="middle" class="font badge-text">5</text>
+  </g>
+
+  <!-- Badge 6 -->
+  <g transform="translate(490, 526)">
+    <circle cx="0" cy="0" r="17" fill="#161E2D"/>
+    <text x="0" y="5.5" text-anchor="middle" class="font badge-text">6</text>
+  </g>
+
+  <!-- Badge 7 -->
+  <g transform="translate(1004, 412)">
+    <circle cx="0" cy="0" r="17" fill="#161E2D"/>
+    <text x="0" y="5.5" text-anchor="middle" class="font badge-text">7</text>
+  </g>
+
+  <!-- Badge 8 -->
+  <g transform="translate(612, 774)">
+    <circle cx="0" cy="0" r="17" fill="#161E2D"/>
+    <text x="0" y="5.5" text-anchor="middle" class="font badge-text">8</text>
+  </g>
+</svg>

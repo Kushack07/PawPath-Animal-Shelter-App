@@ -1,0 +1,616 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'luv180904@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isShelterStaff(shelterId) {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/shelters/$(shelterId)/members/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/shelters/$(shelterId)/members/$(request.auth.uid)).data.status == 'active';
+    }
+
+    function isShelterManager(shelterId) {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/shelters/$(shelterId)/members/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/shelters/$(shelterId)/members/$(request.auth.uid)).data.status == 'active' &&
+        get(/databases/$(database)/documents/shelters/$(shelterId)/members/$(request.auth.uid)).data.memberRole in ['owner', 'manager'];
+    }
+
+    function isValidInquiryStaffTransition(fromStatus, toStatus) {
+      return !(fromStatus in ['declined', 'closed']) && (
+        fromStatus == toStatus ||
+        (fromStatus == 'submitted' && toStatus in ['under_review', 'follow_up_needed', 'approved', 'declined', 'closed']) ||
+        (fromStatus == 'under_review' && toStatus in ['follow_up_needed', 'approved', 'declined', 'closed']) ||
+        (fromStatus == 'follow_up_needed' && toStatus in ['under_review', 'approved', 'declined', 'closed']) ||
+        (fromStatus == 'approved' && toStatus in ['declined', 'closed'])
+      );
+    }
+
+    function isPublicAdoptablePet(data) {
+      return data.publicationState == 'published' &&
+        data.availabilityStatus in ['available', 'pending', 'on_hold'];
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalBool(data, field) {
+      return !(field in data) || data[field] is bool;
+    }
+
+    function isOptionalNumber(data, field, minVal, maxVal) {
+      return !(field in data) || (data[field] is number && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    // Entity validation blueprints
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'role',
+          'savedPetsPrivate', 'profileVisibleToSheltersOnly',
+          'emailNotificationsEnabled', 'searchAlertsEnabled',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'phone', 'city', 'postalCode',
+          'role', 'shelterId', 'savedPetsPrivate', 'profileVisibleToSheltersOnly',
+          'emailNotificationsEnabled', 'searchAlertsEnabled',
+          'reconfirmationRemindersEnabled', 'preferences',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        data.role in ['adopter', 'shelter_staff', 'admin'] &&
+        data.savedPetsPrivate is bool &&
+        data.profileVisibleToSheltersOnly is bool &&
+        data.emailNotificationsEnabled is bool &&
+        data.searchAlertsEnabled is bool &&
+        isOptionalBool(data, 'reconfirmationRemindersEnabled') &&
+        isOptionalString(data, 'phone', 40) &&
+        isOptionalString(data, 'city', 100) &&
+        isOptionalString(data, 'postalCode', 20) &&
+        isOptionalString(data, 'shelterId', 128) &&
+        (!('preferences' in data) || data.preferences is map) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidShelter(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'city', 'state', 'postalCode',
+          'contactEmail', 'verificationStatus', 'ownerUid',
+          'isSampleData', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'slug', 'city', 'state', 'postalCode',
+          'publicAddress', 'isAddressPublic', 'serviceArea',
+          'contactEmail', 'contactPhone', 'website', 'mission',
+          'adoptionProcess', 'typicalResponseTime', 'feeSummary',
+          'requiredDocuments', 'verificationStatus', 'verificationReason',
+          'ownerUid', 'isSampleData', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerUid) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.city is string && data.city.size() >= 1 && data.city.size() <= 80 &&
+        data.state is string && data.state.size() >= 2 && data.state.size() <= 40 &&
+        data.postalCode is string && data.postalCode.size() >= 3 && data.postalCode.size() <= 20 &&
+        data.contactEmail is string && data.contactEmail.size() >= 3 && data.contactEmail.size() <= 200 &&
+        data.verificationStatus in ['unverified', 'pending', 'verified', 'rejected'] &&
+        data.isSampleData is bool &&
+        isOptionalString(data, 'slug', 120) &&
+        isOptionalString(data, 'publicAddress', 200) &&
+        isOptionalBool(data, 'isAddressPublic') &&
+        isOptionalString(data, 'serviceArea', 200) &&
+        isOptionalString(data, 'contactPhone', 40) &&
+        isOptionalString(data, 'website', 240) &&
+        isOptionalString(data, 'mission', 1200) &&
+        isOptionalString(data, 'adoptionProcess', 2000) &&
+        isOptionalString(data, 'typicalResponseTime', 120) &&
+        isOptionalString(data, 'feeSummary', 300) &&
+        isOptionalString(data, 'requiredDocuments', 500) &&
+        isOptionalString(data, 'verificationReason', 500) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidShelterMember(data) {
+      return data.keys().hasAll(['uid', 'email', 'memberRole', 'status', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'memberRole', 'status', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        isOptionalString(data, 'displayName', 100) &&
+        data.memberRole in ['owner', 'manager', 'coordinator'] &&
+        data.status in ['active', 'invited', 'revoked'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPetListing(data) {
+      return data.keys().hasAll([
+          'id', 'shelterId', 'shelterName', 'name', 'species', 'breed',
+          'ageGroup', 'size', 'sex', 'city', 'state', 'postalCode',
+          'publicationState', 'availabilityStatus', 'isSampleData',
+          'lastConfirmedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'shelterId', 'shelterName', 'name', 'species', 'breed',
+          'ageGroup', 'ageMonths', 'size', 'sex', 'city', 'state', 'postalCode',
+          'energyLevel', 'goodWithChildren', 'goodWithDogs', 'goodWithCats',
+          'specialCareNeeded', 'experiencedAdopterPreferred', 'temperament',
+          'careNeeds', 'compatibilityNotes', 'adoptionRequirements',
+          'adoptionFee', 'photos', 'publicationState', 'availabilityStatus',
+          'viewCount', 'saveCount', 'isSampleData',
+          'lastConfirmedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.shelterId) &&
+        data.shelterName is string && data.shelterName.size() >= 1 && data.shelterName.size() <= 120 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.species in ['dog', 'cat', 'rabbit', 'small_animal', 'bird'] &&
+        data.breed is string && data.breed.size() >= 1 && data.breed.size() <= 100 &&
+        data.ageGroup in ['baby', 'young', 'adult', 'senior'] &&
+        data.size in ['small', 'medium', 'large', 'extra_large'] &&
+        data.sex in ['female', 'male', 'unknown'] &&
+        data.city is string && data.city.size() >= 1 && data.city.size() <= 80 &&
+        data.state is string && data.state.size() >= 2 && data.state.size() <= 40 &&
+        data.postalCode is string && data.postalCode.size() >= 3 && data.postalCode.size() <= 20 &&
+        data.publicationState in ['draft', 'published', 'archived', 'flagged'] &&
+        data.availabilityStatus in ['available', 'pending', 'adopted', 'on_hold', 'unknown'] &&
+        data.isSampleData is bool &&
+        isOptionalNumber(data, 'ageMonths', 0, 360) &&
+        isOptionalNumber(data, 'adoptionFee', 0, 5000) &&
+        isOptionalNumber(data, 'viewCount', 0, 10000000) &&
+        isOptionalNumber(data, 'saveCount', 0, 10000000) &&
+        isOptionalBool(data, 'specialCareNeeded') &&
+        isOptionalBool(data, 'experiencedAdopterPreferred') &&
+        isOptionalString(data, 'temperament', 1000) &&
+        isOptionalString(data, 'careNeeds', 1000) &&
+        isOptionalString(data, 'compatibilityNotes', 800) &&
+        isOptionalString(data, 'adoptionRequirements', 800) &&
+        (!('energyLevel' in data) || data.energyLevel in ['calm', 'moderate', 'active']) &&
+        (!('goodWithChildren' in data) || data.goodWithChildren in ['yes', 'no', 'unknown']) &&
+        (!('goodWithDogs' in data) || data.goodWithDogs in ['yes', 'no', 'unknown']) &&
+        (!('goodWithCats' in data) || data.goodWithCats in ['yes', 'no', 'unknown']) &&
+        (!('photos' in data) || (data.photos is list && data.photos.size() <= 6 && (data.photos.size() == 0 || data.photos[0] is map))) &&
+        data.lastConfirmedAt is timestamp &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSavedPet(data) {
+      return data.keys().hasAll(['userId', 'petId', 'createdAt']) &&
+        data.keys().hasOnly(['userId', 'petId', 'petName', 'createdAt']) &&
+        isValidId(data.userId) &&
+        isValidId(data.petId) &&
+        isOptionalString(data, 'petName', 80) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSavedSearch(data) {
+      return data.keys().hasAll(['userId', 'label', 'notifyEnabled', 'createdAt']) &&
+        data.keys().hasOnly(['userId', 'label', 'species', 'size', 'ageGroup', 'postalCode', 'notifyEnabled', 'createdAt']) &&
+        isValidId(data.userId) &&
+        data.label is string && data.label.size() >= 1 && data.label.size() <= 100 &&
+        data.notifyEnabled is bool &&
+        isOptionalString(data, 'species', 40) &&
+        isOptionalString(data, 'size', 40) &&
+        isOptionalString(data, 'ageGroup', 40) &&
+        isOptionalString(data, 'postalCode', 20) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidInquiry(data) {
+      return data.keys().hasAll([
+          'id', 'petId', 'petName', 'shelterId', 'applicantUid',
+          'applicantName', 'applicantEmail', 'housingType',
+          'householdSummary', 'message', 'consentToShare',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'petId', 'petName', 'shelterId', 'shelterName',
+          'applicantUid', 'applicantName', 'applicantEmail', 'applicantPhone',
+          'housingType', 'householdSummary', 'petExperience', 'message',
+          'consentToShare', 'status', 'statusHistory', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.petId) &&
+        isValidId(data.shelterId) &&
+        isValidId(data.applicantUid) &&
+        data.petName is string && data.petName.size() >= 1 && data.petName.size() <= 80 &&
+        isOptionalString(data, 'shelterName', 120) &&
+        data.applicantName is string && data.applicantName.size() >= 1 && data.applicantName.size() <= 100 &&
+        data.applicantEmail is string && data.applicantEmail.size() >= 3 && data.applicantEmail.size() <= 200 &&
+        isOptionalString(data, 'applicantPhone', 40) &&
+        data.housingType in ['house', 'apartment', 'townhouse', 'other'] &&
+        data.householdSummary is string && data.householdSummary.size() >= 5 && data.householdSummary.size() <= 1000 &&
+        isOptionalString(data, 'petExperience', 1000) &&
+        data.message is string && data.message.size() >= 10 && data.message.size() <= 2000 &&
+        data.consentToShare == true &&
+        data.status in ['submitted', 'under_review', 'follow_up_needed', 'approved', 'declined', 'closed'] &&
+        (!('statusHistory' in data) || (data.statusHistory is list && data.statusHistory.size() <= 20 && (data.statusHistory.size() == 0 || data.statusHistory[0] is map))) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidInternalNote(data) {
+      return data.keys().hasAll(['authorUid', 'authorName', 'shelterId', 'body', 'createdAt']) &&
+        data.keys().hasOnly(['authorUid', 'authorName', 'shelterId', 'body', 'createdAt']) &&
+        isValidId(data.authorUid) &&
+        isValidId(data.shelterId) &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100 &&
+        data.body is string && data.body.size() >= 1 && data.body.size() <= 1500 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidGuide(data) {
+      return data.keys().hasAll(['id', 'title', 'category', 'summary', 'authorOrOrg', 'status', 'lastReviewedAt', 'isSampleData']) &&
+        data.keys().hasOnly(['id', 'title', 'category', 'summary', 'authorOrOrg', 'readTimeMinutes', 'status', 'lastReviewedAt', 'isSampleData', 'sections']) &&
+        isValidId(data.id) &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 160 &&
+        data.category in ['getting_started', 'nutrition', 'training', 'health', 'adoption_preparation', 'post_adoption'] &&
+        data.summary is string && data.summary.size() >= 10 && data.summary.size() <= 400 &&
+        data.authorOrOrg is string && data.authorOrOrg.size() >= 2 && data.authorOrOrg.size() <= 120 &&
+        isOptionalNumber(data, 'readTimeMinutes', 1, 60) &&
+        data.status in ['draft', 'published', 'archived'] &&
+        data.lastReviewedAt is timestamp &&
+        data.isSampleData is bool &&
+        (!('sections' in data) || (data.sections is list && data.sections.size() <= 12 && (data.sections.size() == 0 || data.sections[0] is map)));
+    }
+
+    function isValidReport(data) {
+      return data.keys().hasAll(['targetType', 'targetId', 'reason', 'details', 'status', 'createdAt']) &&
+        data.keys().hasOnly(['targetType', 'targetId', 'reason', 'details', 'reporterUid', 'status', 'resolutionNote', 'createdAt']) &&
+        data.targetType in ['pet', 'shelter', 'guide', 'user'] &&
+        data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128 &&
+        data.reason in ['inaccurate', 'outdated', 'suspected_scam', 'abusive', 'privacy_concern', 'other'] &&
+        data.details is string && data.details.size() >= 10 && data.details.size() <= 1500 &&
+        isOptionalString(data, 'reporterUid', 128) &&
+        data.status in ['open', 'reviewing', 'resolved', 'dismissed'] &&
+        isOptionalString(data, 'resolutionNote', 500) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAuditEvent(data) {
+      return data.keys().hasAll(['actorUid', 'action', 'targetType', 'targetId', 'summary', 'createdAt']) &&
+        data.keys().hasOnly(['actorUid', 'actorEmail', 'action', 'targetType', 'targetId', 'summary', 'createdAt']) &&
+        isValidId(data.actorUid) &&
+        isOptionalString(data, 'actorEmail', 200) &&
+        data.action is string && data.action.size() >= 2 && data.action.size() <= 100 &&
+        data.targetType is string && data.targetType.size() >= 2 && data.targetType.size() <= 40 &&
+        data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128 &&
+        data.summary is string && data.summary.size() >= 2 && data.summary.size() <= 500 &&
+        data.createdAt is timestamp;
+    }
+
+    // /admins — read own doc or by admin, write only by admin
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && isVerifiedUser() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if isValidId(userId) && isAdmin();
+    }
+
+    // /users — PII isolated strictly to owner or admin
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isVerifiedUser() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isVerifiedUser() &&
+        request.auth.uid == userId &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == userId &&
+        incoming().role == 'adopter' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidUserProfile(incoming()) && isValidId(userId) && isVerifiedUser() && (
+        isAdmin() || (
+          request.auth.uid == userId &&
+          incoming().uid == existing().uid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().role == existing().role &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'phone', 'city', 'postalCode',
+            'savedPetsPrivate', 'profileVisibleToSheltersOnly',
+            'emailNotificationsEnabled', 'searchAlertsEnabled',
+            'reconfirmationRemindersEnabled', 'preferences', 'updatedAt'
+          ])
+        )
+      );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // /shelters — public profile, verification restricted to admin
+    match /shelters/{shelterId} {
+      allow get: if isValidId(shelterId);
+      allow list: if true;
+      allow create: if isValidId(shelterId) && isVerifiedUser() &&
+        isValidShelter(incoming()) &&
+        incoming().id == shelterId &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() || (
+            incoming().isSampleData == false &&
+            incoming().verificationStatus in ['unverified', 'pending'] &&
+            (!('verificationReason' in incoming()) || incoming().verificationReason == '')
+          )
+        );
+      allow update: if isValidShelter(incoming()) && isValidId(shelterId) && isVerifiedUser() && (
+        isAdmin() || (
+          isShelterStaff(shelterId) &&
+          incoming().id == existing().id &&
+          incoming().ownerUid == existing().ownerUid &&
+          incoming().isSampleData == existing().isSampleData &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().verificationStatus == existing().verificationStatus &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'city', 'state', 'postalCode', 'publicAddress',
+            'isAddressPublic', 'serviceArea', 'contactEmail', 'contactPhone',
+            'website', 'mission', 'adoptionProcess', 'typicalResponseTime',
+            'feeSummary', 'requiredDocuments', 'updatedAt'
+          ])
+        ) || (
+          isShelterStaff(shelterId) &&
+          existing().verificationStatus in ['unverified', 'rejected'] &&
+          incoming().verificationStatus == 'pending' &&
+          incoming().isSampleData == existing().isSampleData &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['verificationStatus', 'updatedAt'])
+        )
+      );
+      allow delete: if isValidId(shelterId) && isAdmin();
+
+      // Staff membership subcollection (only owner/manager or admin can manage team; owner cannot be demoted/deleted by non-admin)
+      match /members/{memberId} {
+        allow get: if isValidId(shelterId) && isValidId(memberId) && isVerifiedUser() &&
+          (request.auth.uid == memberId || isShelterStaff(shelterId) || isAdmin());
+        allow list: if isValidId(shelterId) && (isShelterStaff(shelterId) || isAdmin());
+        allow create: if isValidId(shelterId) && isValidId(memberId) && isVerifiedUser() &&
+          isValidShelterMember(incoming()) &&
+          incoming().uid == memberId &&
+          incoming().createdAt == request.time &&
+          (
+            isAdmin() ||
+            (
+              isShelterManager(shelterId) &&
+              incoming().memberRole in ['manager', 'coordinator']
+            ) ||
+            (
+              get(/databases/$(database)/documents/shelters/$(shelterId)).data.ownerUid == request.auth.uid &&
+              memberId == request.auth.uid &&
+              incoming().memberRole == 'owner' &&
+              incoming().status == 'active'
+            )
+          );
+        allow update: if isValidShelterMember(incoming()) && isValidId(shelterId) && isValidId(memberId) && isVerifiedUser() && (
+          isAdmin() || (
+            isShelterManager(shelterId) &&
+            existing().memberRole != 'owner' &&
+            incoming().memberRole in ['manager', 'coordinator'] &&
+            incoming().uid == existing().uid &&
+            incoming().email == existing().email &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'memberRole', 'status'])
+          )
+        );
+        allow delete: if isValidId(shelterId) && isValidId(memberId) && isVerifiedUser() && (
+          isAdmin() || (
+            isShelterManager(shelterId) &&
+            existing().memberRole != 'owner'
+          )
+        );
+      }
+    }
+
+    // /pets — strictly published & currently adoptable visible publicly; drafts/archived/flagged/adopted restricted to owning shelter or admin
+    match /pets/{petId} {
+      allow get: if isValidId(petId) && (
+        isPublicAdoptablePet(existing()) ||
+        isShelterStaff(existing().shelterId) ||
+        isAdmin()
+      );
+      allow list: if isPublicAdoptablePet(resource.data) ||
+        isAdmin() ||
+        (isVerifiedUser() && isShelterStaff(resource.data.shelterId));
+      allow create: if isValidId(petId) && isVerifiedUser() &&
+        isValidPetListing(incoming()) &&
+        incoming().id == petId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().lastConfirmedAt == request.time &&
+        exists(/databases/$(database)/documents/shelters/$(incoming().shelterId)) &&
+        (
+          isAdmin() || (
+            isShelterStaff(incoming().shelterId) &&
+            incoming().isSampleData == false &&
+            incoming().publicationState in ['draft', 'published'] &&
+            (!('viewCount' in incoming()) || incoming().viewCount == 0) &&
+            (!('saveCount' in incoming()) || incoming().saveCount == 0)
+          )
+        );
+      allow update: if isValidPetListing(incoming()) && isValidId(petId) && isVerifiedUser() && (
+        isAdmin() || (
+          isShelterStaff(existing().shelterId) &&
+          existing().publicationState != 'flagged' &&
+          incoming().publicationState in ['draft', 'published', 'archived'] &&
+          incoming().shelterId == existing().shelterId &&
+          incoming().id == existing().id &&
+          incoming().isSampleData == existing().isSampleData &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'species', 'breed', 'ageGroup', 'ageMonths', 'size', 'sex',
+            'city', 'state', 'postalCode', 'energyLevel', 'goodWithChildren',
+            'goodWithDogs', 'goodWithCats', 'specialCareNeeded',
+            'experiencedAdopterPreferred', 'temperament', 'careNeeds',
+            'compatibilityNotes', 'adoptionRequirements', 'adoptionFee',
+            'photos', 'publicationState', 'availabilityStatus',
+            'lastConfirmedAt', 'updatedAt'
+          ])
+        )
+      );
+      allow delete: if isValidId(petId) && (isAdmin() || isShelterStaff(existing().shelterId));
+    }
+
+    // /savedPets — strictly private to owner; deterministic saveId prevents duplicate/cross-user collisions
+    match /savedPets/{saveId} {
+      allow get: if isValidId(saveId) && isVerifiedUser() && existing().userId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.userId == request.auth.uid;
+      allow create: if isValidId(saveId) && isVerifiedUser() &&
+        isValidSavedPet(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        saveId == request.auth.uid + '_' + incoming().petId &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(saveId) && isVerifiedUser() && existing().userId == request.auth.uid;
+    }
+
+    // /savedSearches — strictly private to owner
+    match /savedSearches/{searchId} {
+      allow get: if isValidId(searchId) && isVerifiedUser() && existing().userId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.userId == request.auth.uid;
+      allow create: if isValidId(searchId) && isVerifiedUser() &&
+        isValidSavedSearch(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if isValidSavedSearch(incoming()) && isValidId(searchId) && isVerifiedUser() &&
+        existing().userId == request.auth.uid &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['label', 'notifyEnabled']);
+      allow delete: if isValidId(searchId) && isVerifiedUser() && existing().userId == request.auth.uid;
+    }
+
+    // /inquiries — PII restricted to applicant, owning shelter staff, and admins
+    match /inquiries/{inquiryId} {
+      allow get: if isValidId(inquiryId) && isVerifiedUser() && (
+        existing().applicantUid == request.auth.uid ||
+        isShelterStaff(existing().shelterId) ||
+        isAdmin()
+      );
+      allow list: if isVerifiedUser() && (
+        resource.data.applicantUid == request.auth.uid ||
+        isShelterStaff(resource.data.shelterId) ||
+        isAdmin()
+      );
+      allow create: if isValidId(inquiryId) && isVerifiedUser() &&
+        isValidInquiry(incoming()) &&
+        incoming().id == inquiryId &&
+        incoming().applicantUid == request.auth.uid &&
+        incoming().status == 'submitted' &&
+        incoming().consentToShare == true &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (!('statusHistory' in incoming()) || (incoming().statusHistory.size() <= 1)) &&
+        exists(/databases/$(database)/documents/pets/$(incoming().petId)) &&
+        isPublicAdoptablePet(get(/databases/$(database)/documents/pets/$(incoming().petId)).data) &&
+        get(/databases/$(database)/documents/pets/$(incoming().petId)).data.shelterId == incoming().shelterId;
+      allow update: if isValidInquiry(incoming()) && isValidId(inquiryId) && isVerifiedUser() && (
+        isAdmin() || (
+          isShelterStaff(existing().shelterId) &&
+          isValidInquiryStaffTransition(existing().status, incoming().status) &&
+          incoming().id == existing().id &&
+          incoming().petId == existing().petId &&
+          incoming().shelterId == existing().shelterId &&
+          incoming().applicantUid == existing().applicantUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'statusHistory', 'updatedAt'])
+        ) || (
+          existing().applicantUid == request.auth.uid &&
+          !(existing().status in ['declined', 'closed']) &&
+          incoming().status == 'closed' &&
+          incoming().id == existing().id &&
+          incoming().petId == existing().petId &&
+          incoming().shelterId == existing().shelterId &&
+          incoming().applicantUid == existing().applicantUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'statusHistory', 'updatedAt'])
+        )
+      );
+      allow delete: if isValidId(inquiryId) && isAdmin();
+
+      // Internal staff notes — strictly hidden from applicants
+      match /internalNotes/{noteId} {
+        allow get, list: if isValidId(inquiryId) && isVerifiedUser() && (
+          isAdmin() ||
+          isShelterStaff(get(/databases/$(database)/documents/inquiries/$(inquiryId)).data.shelterId)
+        );
+        allow create: if isValidId(inquiryId) && isValidId(noteId) && isVerifiedUser() &&
+          isValidInternalNote(incoming()) &&
+          incoming().authorUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().shelterId == get(/databases/$(database)/documents/inquiries/$(inquiryId)).data.shelterId &&
+          (isAdmin() || isShelterStaff(incoming().shelterId));
+        allow update, delete: if isAdmin();
+      }
+    }
+
+    // /guides — published visible publicly; edits restricted to admin (explicit create/update/delete)
+    match /guides/{guideId} {
+      allow get: if isValidId(guideId) && (existing().status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isValidId(guideId) && isAdmin() && isValidGuide(incoming()) && incoming().id == guideId;
+      allow update: if isValidId(guideId) && isAdmin() && isValidGuide(incoming()) && incoming().id == existing().id;
+      allow delete: if isValidId(guideId) && isAdmin();
+    }
+
+    // /reports — verified users can submit reports; only admin reads/manages
+    match /reports/{reportId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(reportId) && isVerifiedUser() &&
+        isValidReport(incoming()) &&
+        incoming().status == 'open' &&
+        incoming().createdAt == request.time &&
+        !('resolutionNote' in incoming()) &&
+        incoming().reporterUid == request.auth.uid;
+      allow update: if isValidReport(incoming()) && isValidId(reportId) && isAdmin();
+      allow delete: if isValidId(reportId) && isAdmin();
+    }
+
+    // /auditEvents — immutable admin history
+    match /auditEvents/{eventId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(eventId) && isAdmin() &&
+        isValidAuditEvent(incoming()) &&
+        incoming().actorUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}
